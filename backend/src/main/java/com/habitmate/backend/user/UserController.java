@@ -46,4 +46,10 @@ public class UserController {
     ) {
         return userService.updateNickname(id, request.getNickname());
     }
+
+    // 회원 삭제
+    @DeleteMapping("/api/users/{id}")
+    public void deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+    }
 }
