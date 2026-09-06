@@ -25,8 +25,18 @@ public class User {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    // JPA가 사용할 기본 생성자
+    protected User() {
+    }
 
-    // Getter
+    // 새 회원 생성할 때 사용할 생성자
+    public User(String email, String passwordHash, String nickname) {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.nickname = nickname;
+        this.createdAt = LocalDateTime.now();
+    }
+
     public Long getUserId() {
         return userId;
     }
