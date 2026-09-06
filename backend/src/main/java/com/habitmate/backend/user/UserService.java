@@ -28,6 +28,7 @@ public class UserService {
     public User saveUser(User user) {
         return userRepository.save(user);
     }
+
     // 회원 닉네임 수정
     public User updateNickname(Long id, String nickname) {
 
@@ -41,5 +42,12 @@ public class UserService {
         user.updateNickname(nickname);
 
         return userRepository.save(user);
+    }
+
+    // 회원 삭제 기능
+    public void deleteUser(Long id) {
+
+        // id에 해당하는 회원을 DB에서 삭제
+        userRepository.deleteById(id);
     }
 }
