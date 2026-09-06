@@ -28,4 +28,18 @@ public class UserService {
     public User saveUser(User user) {
         return userRepository.save(user);
     }
+    // 회원 닉네임 수정
+    public User updateNickname(Long id, String nickname) {
+
+        User user = userRepository.findById(id)
+                .orElse(null);
+
+        if (user == null) {
+            return null;
+        }
+
+        user.updateNickname(nickname);
+
+        return userRepository.save(user);
+    }
 }
