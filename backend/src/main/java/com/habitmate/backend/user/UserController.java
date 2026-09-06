@@ -1,8 +1,6 @@
 package com.habitmate.backend.user;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -25,5 +23,18 @@ public class UserController {
     @GetMapping("/api/users/{id}")
     public User getUser(@PathVariable Long id) {
         return userService.findUserById(id);
+    }
+
+    // 새 회원 생성
+    @PostMapping("/api/users")
+    public User createUser(@RequestBody CreateUserRequest request) {
+
+        User user = new User(
+                request.getEmail(),
+                request.getPassword(),
+                request.getNickname()
+        );
+
+        return userService.saveUser(user);
     }
 }
