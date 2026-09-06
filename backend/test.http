@@ -14,3 +14,6 @@ Content-Type: application/json
 {
   "nickname": "닉네임수정완료"
 }
+
+### 회원 삭제 테스트
+DELETE http://localhost:8080/api/users/2
