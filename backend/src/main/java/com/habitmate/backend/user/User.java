@@ -37,6 +37,11 @@ public class User {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 닉네임 수정
+    public void updateNickname(String nickname) {
+        this.nickname = nickname;
+    }
+
     public Long getUserId() {
         return userId;
     }
