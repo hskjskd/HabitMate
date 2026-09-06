@@ -37,4 +37,13 @@ public class UserController {
 
         return userService.saveUser(user);
     }
+
+    // 회원 닉네임 수정
+    @PatchMapping("/api/users/{id}")
+    public User updateUser(
+            @PathVariable Long id,
+            @RequestBody UpdateUserRequest request
+    ) {
+        return userService.updateNickname(id, request.getNickname());
+    }
 }
