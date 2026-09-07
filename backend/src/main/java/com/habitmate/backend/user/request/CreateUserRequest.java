@@ -1,4 +1,4 @@
-package com.habitmate.backend.user;
+package com.habitmate.backend.user.request;
 
 public class CreateUserRequest {
 

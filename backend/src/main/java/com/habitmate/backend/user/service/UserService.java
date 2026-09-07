@@ -1,5 +1,7 @@
-package com.habitmate.backend.user;
+package com.habitmate.backend.user.service;
 
+import com.habitmate.backend.user.entity.User;
+import com.habitmate.backend.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

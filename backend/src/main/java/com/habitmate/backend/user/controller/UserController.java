@@ -1,5 +1,9 @@
-package com.habitmate.backend.user;
+package com.habitmate.backend.user.controller;
 
+import com.habitmate.backend.user.request.CreateUserRequest;
+import com.habitmate.backend.user.request.UpdateUserRequest;
+import com.habitmate.backend.user.entity.User;
+import com.habitmate.backend.user.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
