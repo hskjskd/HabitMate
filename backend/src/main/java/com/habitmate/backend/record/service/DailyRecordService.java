@@ -20,5 +20,12 @@ public class DailyRecordService {
     // 전체 일일 기록 조회
     public List<DailyRecord> findAllRecords() {
         return dailyRecordRepository.findAll();
+
+    }
+
+    // 기록 한 개 조회
+    public DailyRecord findRecordById(Long id) {
+        return dailyRecordRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("기록을 찾을 수 없습니다."));
     }
 }
