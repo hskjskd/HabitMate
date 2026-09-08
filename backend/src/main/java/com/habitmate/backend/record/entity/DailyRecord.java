@@ -91,4 +91,15 @@ public class DailyRecord {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    // 일일 기록 수정
+    public void updateRecord(
+            BigDecimal weight,
+            Short condition,
+            String memo
+    ) {
+        this.weight = weight;
+        this.condition = condition;
+        this.memo = memo;
+    }
 }
