@@ -48,4 +48,8 @@ public class DailyRecordService {
 
         return dailyRecordRepository.save(record);
     }
+    // 일일 기록 삭제
+    public void deleteRecord(Long id) {
+        dailyRecordRepository.deleteById(id);
+    }
 }
