@@ -27,6 +27,15 @@ let currentMonth = today.getMonth();
 /* 처음에는 날짜를 선택하지 않음 */
 let selectedDate = null;
 
+/* 로그인 기능 연결 전 임시 사용자 */
+const currentUserId = 1;
+
+/* 백엔드 API 주소 */
+const recordApiUrl = "http://localhost:8080/api/records";
+
+/* 백엔드에서 가져온 개인 기록 */
+let personalRecords = [];
+
 /* 날짜 형식 */
 function formatDate(date) {
   const year = date.getFullYear();
@@ -66,7 +75,29 @@ function updateMonthText() {
 
 /* 개인 기록 가져오기 */
 function getPersonalRecords() {
-  return JSON.parse(localStorage.getItem("personalRecords")) || [];
+  return personalRecords;
+}
+
+/* 백엔드에서 개인 기록 가져오기 */
+async function fetchPersonalRecords() {
+  try {
+    const response = await fetch(recordApiUrl);
+
+    if (!response.ok) {
+      throw new Error("기록 조회 실패");
+    }
+
+    const data = await response.json();
+
+    /* 현재 사용자 기록만 저장 */
+    personalRecords = data.filter(function (record) {
+      return record.userId === currentUserId;
+    });
+  } catch (error) {
+    console.error("기록 조회 오류:", error);
+
+    personalRecords = [];
+  }
 }
 
 /* 컨디션 이모지 */
@@ -128,7 +159,7 @@ function renderCalendar() {
 
     /* 해당 날짜 기록 */
     const record = personalRecords.find(function (item) {
-      return item.date === dateValue;
+      return item.recordDate === dateValue;
     });
 
     /* 다른 달 */
@@ -622,7 +653,7 @@ function loadRecord(date) {
   const personalRecords = getPersonalRecords();
 
   const record = personalRecords.find(function (item) {
-    return item.date === date;
+    return item.recordDate === date;
   });
 
   /* 입력 화면 초기화 */
@@ -676,7 +707,7 @@ function loadRecord(date) {
 /* 기록 저장 */
 const saveButton = document.querySelector(".save-button");
 
-saveButton.addEventListener("click", function () {
+saveButton.addEventListener("click", async function () {
   if (!selectedDate) {
     alert("날짜를 선택해주세요.");
 
@@ -723,65 +754,92 @@ saveButton.addEventListener("click", function () {
 
   /* 기록 데이터 */
   const recordData = {
-    date: selectedDate,
+    userId: currentUserId,
+
+    recordDate: selectedDate,
 
     weight: weight === "" ? null : Number(weight),
 
     condition: selectedCondition,
 
     memo: memoText,
-
-    goals: selectedGoals.map(function (goal) {
-      return {
-        ...goal,
-      };
-    }),
   };
 
   /* 기존 기록 */
-  const personalRecords = getPersonalRecords();
-
-  /* 같은 날짜 기록 찾기 */
-  const existingIndex = personalRecords.findIndex(function (record) {
-    return record.date === selectedDate;
+  const existingRecord = personalRecords.find(function (record) {
+    return record.recordDate === selectedDate;
   });
 
-  /* 기존 기록 수정 */
-  if (existingIndex !== -1) {
-    personalRecords[existingIndex] = recordData;
-  } else {
-    /* 새로운 기록 */
-    personalRecords.push(recordData);
+  try {
+    /* 기존 기록 수정 */
+    if (existingRecord) {
+      const response = await fetch(
+        recordApiUrl + "/" + existingRecord.recordId,
+        {
+          method: "PATCH",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            weight: recordData.weight,
+            condition: recordData.condition,
+            memo: recordData.memo,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("기록 수정 실패");
+      }
+    } else {
+      /* 새로운 기록 */
+      const response = await fetch(recordApiUrl, {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify(recordData),
+      });
+
+      if (!response.ok) {
+        throw new Error("기록 저장 실패");
+      }
+    }
+
+    /* 목표 저장 */
+    saveGoals();
+
+    /* 백엔드에서 기록 다시 가져오기 */
+    await fetchPersonalRecords();
+
+    /* 캘린더 갱신 */
+    renderCalendar();
+
+    alert(selectedDate + " 기록이 저장되었어요!");
+  } catch (error) {
+    console.error("기록 저장 오류:", error);
+
+    alert("기록 저장 중 오류가 발생했어요.");
   }
-
-  /* 날짜순 정렬 */
-  personalRecords.sort(function (a, b) {
-    return createDate(a.date) - createDate(b.date);
-  });
-
-  /* 전체 기록 저장 */
-  localStorage.setItem("personalRecords", JSON.stringify(personalRecords));
-
-  /* 오늘 기록 저장 */
-  if (selectedDate === formatDate(today)) {
-    localStorage.setItem("todayRecord", JSON.stringify(recordData));
-  }
-
-  /* 목표 저장 */
-  saveGoals();
-
-  /* 캘린더 갱신 */
-  renderCalendar();
-
-  alert(selectedDate + " 기록이 저장되었어요!");
 });
 
 /* 처음 화면 */
 
-/* 캘린더만 출력 */
-renderCalendar();
+/* 백엔드 기록 가져온 후 캘린더 출력 */
+async function initializeCalendar() {
+  await fetchPersonalRecords();
 
-/* 기록 입력 영역 닫기 */
-if (recordDetail) {
-  recordDetail.classList.remove("active");
+  /* 캘린더만 출력 */
+  renderCalendar();
+
+  /* 기록 입력 영역 닫기 */
+  if (recordDetail) {
+    recordDetail.classList.remove("active");
+  }
 }
+
+initializeCalendar();
