@@ -4,18 +4,19 @@ Content-Type: application/json
 {
   "email": "test2@test.com",
   "password": "1234",
-  "nickname": "두번째유저"
+  "nickname": "첫번째유저"
 }
 
 ### 회원 닉네임 수정
-PATCH http://localhost:8080/api/users/2
+PATCH http://localhost:8080/api/users/1
 Content-Type: application/json
 
 {
-  "nickname": "닉네임수정완료"
+  "nickname": "이름바뀜"
 }
 
 ### 회원 삭제 테스트
+<<<<<<< Updated upstream
 DELETE http://localhost:8080/api/users/2
 
 ### 일일 기록 생성
@@ -48,3 +49,6 @@ Content-Type: application/json
 
 ### 일일 기록 삭제
 DELETE http://localhost:8080/api/records/2
+=======
+DELETE http://localhost:8080/api/users/5
+>>>>>>> Stashed changes
