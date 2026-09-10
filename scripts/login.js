@@ -26,7 +26,7 @@ const loginButton = document.querySelector(".login-button");
 const signupLinkButton = document.querySelector(".signup-link-button");
 
 /* 회원가입 */
-signupForm.addEventListener("submit", function (event) {
+signupForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   /* 이메일 확인 */
@@ -79,16 +79,32 @@ signupForm.addEventListener("submit", function (event) {
     nickname: nicknameInput.value.trim(),
   };
 
-  /* 회원 정보 저장 */
-  localStorage.setItem("user", JSON.stringify(user));
+  try {
+    const response = await fetch("http://localhost:8080/api/users", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(user),
+    });
 
-  alert("회원가입이 완료되었어요!");
+    if (!response.ok) {
+      throw new Error("회원가입 실패");
+    }
 
-  /* 로그인 이메일 자동 입력 */
-  loginEmailInput.value = user.email;
+    const savedUser = await response.json();
 
-  /* 로그인 화면으로 이동 */
-  showLogin();
+    alert("회원가입이 완료되었어요!");
+
+    /* 로그인 이메일 자동 입력 */
+    loginEmailInput.value = savedUser.email;
+
+    /* 로그인 화면으로 이동 */
+    showLogin();
+  } catch (error) {
+    console.error(error);
+    alert("회원가입 중 오류가 발생했어요.");
+  }
 });
 
 /* 로그인 */
