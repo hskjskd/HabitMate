@@ -10,7 +10,6 @@ import java.util.List;
 
 @CrossOrigin(origins = "*")
 @RestController
-@CrossOrigin(origins = "*")
 public class UserController {
 
     private final UserService userService;
