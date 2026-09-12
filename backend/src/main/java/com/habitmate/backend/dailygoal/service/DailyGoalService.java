@@ -41,4 +41,9 @@ public class DailyGoalService {
 
         return dailyGoalRepository.save(dailyGoal);
     }
+
+    // 목표 삭제
+    public void deleteGoal(Long id) {
+        dailyGoalRepository.deleteById(id);
+    }
 }
