@@ -25,4 +25,9 @@ public class DailyGoalService {
         return dailyGoalRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("목표를 찾을 수 없습니다."));
     }
+
+    // 새로운 목표 저장
+    public DailyGoal saveGoal(DailyGoal dailyGoal) {
+        return dailyGoalRepository.save(dailyGoal);
+    }
 }
