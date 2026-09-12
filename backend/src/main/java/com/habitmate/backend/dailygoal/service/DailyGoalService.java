@@ -19,4 +19,10 @@ public class DailyGoalService {
     public List<DailyGoal> findAllGoals() {
         return dailyGoalRepository.findAll();
     }
+
+    // 특정 목표 조회
+    public DailyGoal findGoalById(Long id) {
+        return dailyGoalRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("목표를 찾을 수 없습니다."));
+    }
 }
