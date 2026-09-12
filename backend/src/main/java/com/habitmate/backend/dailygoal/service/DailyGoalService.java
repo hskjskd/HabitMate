@@ -30,4 +30,15 @@ public class DailyGoalService {
     public DailyGoal saveGoal(DailyGoal dailyGoal) {
         return dailyGoalRepository.save(dailyGoal);
     }
+
+    // 목표 완료 여부 수정
+    public DailyGoal updateCompleted(Long id, Boolean completed) {
+
+        DailyGoal dailyGoal = dailyGoalRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("목표를 찾을 수 없습니다."));
+
+        dailyGoal.updateCompleted(completed);
+
+        return dailyGoalRepository.save(dailyGoal);
+    }
 }
