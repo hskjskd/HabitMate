@@ -616,6 +616,10 @@ recordGoalSaveButton.addEventListener("click", async function () {
 
     recordGoalAddButton.style.display = "block";
 
+    await fetchDailyGoals();
+
+    renderRecordGoals();
+
     alert("목표가 저장되었어요!");
   } catch (error) {
     console.error("목표 저장 오류:", error);
@@ -640,24 +644,44 @@ recordGoalCancelButton.addEventListener("click", function () {
 });
 
 /* 목표 체크 / 삭제 */
-recordGoalList.addEventListener("click", function (event) {
+recordGoalList.addEventListener("click", async function (event) {
   /* 목표 체크 */
   if (event.target.classList.contains("goal-check")) {
     const goalId = Number(event.target.dataset.id);
 
     const goal = goals.find(function (goal) {
-      return goal.id === goalId && goal.date === selectedDate;
+      return goal.goalId === goalId;
     });
 
     if (!goal) {
       return;
     }
 
-    goal.completed = !goal.completed;
+    try {
+      const response = await fetch(dailyGoalApiUrl + "/" + goalId, {
+        method: "PATCH",
 
-    saveGoals();
+        headers: {
+          "Content-Type": "application/json",
+        },
 
-    renderRecordGoals();
+        body: JSON.stringify({
+          completed: !goal.completed,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("목표 수정 실패");
+      }
+
+      await fetchDailyGoals();
+
+      renderRecordGoals();
+    } catch (error) {
+      console.error("목표 수정 오류:", error);
+
+      alert("목표 수정 중 오류가 발생했어요.");
+    }
 
     return;
   }
@@ -666,13 +690,23 @@ recordGoalList.addEventListener("click", function (event) {
   if (event.target.classList.contains("goal-delete")) {
     const goalId = Number(event.target.dataset.id);
 
-    goals = goals.filter(function (goal) {
-      return goal.id !== goalId;
-    });
+    try {
+      const response = await fetch(dailyGoalApiUrl + "/" + goalId, {
+        method: "DELETE",
+      });
 
-    saveGoals();
+      if (!response.ok) {
+        throw new Error("목표 삭제 실패");
+      }
 
-    renderRecordGoals();
+      await fetchDailyGoals();
+
+      renderRecordGoals();
+    } catch (error) {
+      console.error("목표 삭제 오류:", error);
+
+      alert("목표 삭제 중 오류가 발생했어요.");
+    }
   }
 });
 
@@ -837,9 +871,6 @@ saveButton.addEventListener("click", async function () {
         throw new Error("기록 저장 실패");
       }
     }
-
-    /* 목표 저장 */
-    saveGoals();
 
     /* 백엔드에서 기록 다시 가져오기 */
     await fetchPersonalRecords();
