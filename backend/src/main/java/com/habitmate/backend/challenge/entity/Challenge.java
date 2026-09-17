@@ -102,6 +102,37 @@ public class Challenge {
         this.createdAt = LocalDateTime.now();
     }
 
+    // 챌린지 수정
+    public void update(
+            String title,
+            String description,
+            String category,
+            String icon,
+            String customGoal,
+            String goalUnit,
+            Integer period,
+            LocalDate startDate,
+            LocalDate endDate,
+            String mode,
+            String reward,
+            String promise,
+            String status
+    ) {
+        this.title = title;
+        this.description = description;
+        this.category = category;
+        this.icon = icon;
+        this.customGoal = customGoal;
+        this.goalUnit = goalUnit;
+        this.period = period;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.mode = mode;
+        this.reward = reward;
+        this.promise = promise;
+        this.status = status;
+    }
+
     public Long getChallengeId() {
         return challengeId;
     }
