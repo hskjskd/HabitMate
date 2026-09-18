@@ -33,6 +33,9 @@ const currentUserId = 1;
 /* 백엔드 API 주소 */
 const recordApiUrl = "http://localhost:8080/api/records";
 
+/* 오늘 목표 API 주소 */
+const dailyGoalApiUrl = "http://localhost:8080/api/daily-goals";
+
 /* 백엔드에서 가져온 개인 기록 */
 let personalRecords = [];
 
@@ -459,15 +462,30 @@ const recordGoalCancelButton = document.querySelector(
 );
 
 const goalEmpty = document.querySelector(".goal-empty");
+/* 백엔드에서 가져온 목표 */
+let goals = [];
 
-/* 날짜별 목표 */
-let goals = JSON.parse(localStorage.getItem("goals")) || [];
+/* 백엔드에서 목표 가져오기 */
+async function fetchDailyGoals() {
+  try {
+    const response = await fetch(dailyGoalApiUrl);
 
-/* 목표 저장 */
-function saveGoals() {
-  localStorage.setItem("goals", JSON.stringify(goals));
+    if (!response.ok) {
+      throw new Error("목표 조회 실패");
+    }
+
+    const data = await response.json();
+
+    /* 현재 사용자 목표만 저장 */
+    goals = data.filter(function (goal) {
+      return goal.userId === currentUserId;
+    });
+  } catch (error) {
+    console.error("목표 조회 오류:", error);
+
+    goals = [];
+  }
 }
-
 /* 선택 날짜 목표 가져오기 */
 function getSelectedGoals() {
   if (!selectedDate) {
@@ -475,7 +493,7 @@ function getSelectedGoals() {
   }
 
   return goals.filter(function (goal) {
-    return goal.date === selectedDate;
+    return goal.goalDate === selectedDate;
   });
 }
 
@@ -510,7 +528,7 @@ function renderRecordGoals() {
         <button
           type="button"
           class="goal-check ${goal.completed ? "active" : ""}"
-          data-id="${goal.id}"
+          data-id="${goal.goalId}"
           aria-label="목표 완료"
         >
           ${goal.completed ? "✓" : ""}
@@ -525,7 +543,7 @@ function renderRecordGoals() {
         <button
           type="button"
           class="goal-delete"
-          data-id="${goal.id}"
+          data-id="${goal.goalId}"
           aria-label="목표 삭제"
         >
           ×
@@ -563,38 +581,52 @@ recordGoalAddButton.addEventListener("click", function () {
 });
 
 /* 목표 저장 */
-recordGoalSaveButton.addEventListener("click", function () {
+recordGoalSaveButton.addEventListener("click", async function () {
   const goalName = recordGoalInput.value.trim();
 
   if (goalName === "") {
     alert("목표를 입력해주세요.");
-
     return;
   }
 
   const newGoal = {
-    id: Date.now(),
-
-    date: selectedDate,
-
+    userId: currentUserId,
+    goalDate: selectedDate,
     name: goalName,
-
-    completed: false,
   };
 
-  goals.push(newGoal);
+  try {
+    const response = await fetch(dailyGoalApiUrl, {
+      method: "POST",
 
-  saveGoals();
+      headers: {
+        "Content-Type": "application/json",
+      },
 
-  renderRecordGoals();
+      body: JSON.stringify(newGoal),
+    });
 
-  recordGoalInput.value = "";
+    if (!response.ok) {
+      throw new Error("목표 저장 실패");
+    }
 
-  recordGoalAddForm.classList.remove("active");
+    recordGoalInput.value = "";
 
-  recordGoalAddButton.style.display = "block";
+    recordGoalAddForm.classList.remove("active");
+
+    recordGoalAddButton.style.display = "block";
+
+    await fetchDailyGoals();
+
+    renderRecordGoals();
+
+    alert("목표가 저장되었어요!");
+  } catch (error) {
+    console.error("목표 저장 오류:", error);
+
+    alert("목표 저장 중 오류가 발생했어요.");
+  }
 });
-
 /* Enter로 목표 추가 */
 recordGoalInput.addEventListener("keydown", function (event) {
   if (event.key === "Enter") {
@@ -612,24 +644,44 @@ recordGoalCancelButton.addEventListener("click", function () {
 });
 
 /* 목표 체크 / 삭제 */
-recordGoalList.addEventListener("click", function (event) {
+recordGoalList.addEventListener("click", async function (event) {
   /* 목표 체크 */
   if (event.target.classList.contains("goal-check")) {
     const goalId = Number(event.target.dataset.id);
 
     const goal = goals.find(function (goal) {
-      return goal.id === goalId && goal.date === selectedDate;
+      return goal.goalId === goalId;
     });
 
     if (!goal) {
       return;
     }
 
-    goal.completed = !goal.completed;
+    try {
+      const response = await fetch(dailyGoalApiUrl + "/" + goalId, {
+        method: "PATCH",
 
-    saveGoals();
+        headers: {
+          "Content-Type": "application/json",
+        },
 
-    renderRecordGoals();
+        body: JSON.stringify({
+          completed: !goal.completed,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("목표 수정 실패");
+      }
+
+      await fetchDailyGoals();
+
+      renderRecordGoals();
+    } catch (error) {
+      console.error("목표 수정 오류:", error);
+
+      alert("목표 수정 중 오류가 발생했어요.");
+    }
 
     return;
   }
@@ -638,13 +690,23 @@ recordGoalList.addEventListener("click", function (event) {
   if (event.target.classList.contains("goal-delete")) {
     const goalId = Number(event.target.dataset.id);
 
-    goals = goals.filter(function (goal) {
-      return goal.id !== goalId;
-    });
+    try {
+      const response = await fetch(dailyGoalApiUrl + "/" + goalId, {
+        method: "DELETE",
+      });
 
-    saveGoals();
+      if (!response.ok) {
+        throw new Error("목표 삭제 실패");
+      }
 
-    renderRecordGoals();
+      await fetchDailyGoals();
+
+      renderRecordGoals();
+    } catch (error) {
+      console.error("목표 삭제 오류:", error);
+
+      alert("목표 삭제 중 오류가 발생했어요.");
+    }
   }
 });
 
@@ -810,9 +872,6 @@ saveButton.addEventListener("click", async function () {
       }
     }
 
-    /* 목표 저장 */
-    saveGoals();
-
     /* 백엔드에서 기록 다시 가져오기 */
     await fetchPersonalRecords();
 
@@ -827,11 +886,11 @@ saveButton.addEventListener("click", async function () {
   }
 });
 
-/* 처음 화면 */
-
-/* 백엔드 기록 가져온 후 캘린더 출력 */
 async function initializeCalendar() {
   await fetchPersonalRecords();
+
+  /* 백엔드에서 오늘 목표 가져오기 */
+  await fetchDailyGoals();
 
   /* 캘린더만 출력 */
   renderCalendar();

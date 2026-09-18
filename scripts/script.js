@@ -1,5 +1,5 @@
 /* 현재 사용자 */
-const currentUserId = localStorage.getItem("currentUserId") || "local-user";
+const currentUserId = "1";
 
 /* 저장된 챌린지 */
 const challenges = JSON.parse(localStorage.getItem("challenges")) || [];
@@ -272,13 +272,27 @@ const summaryCount = document.querySelector(".summary-count");
 
 const summaryMessage = document.querySelector(".summary-message");
 
-/* 저장된 목표 */
-const goals = JSON.parse(localStorage.getItem("goals")) || [];
+/* DailyGoal API 주소 */
+const dailyGoalApiUrl = "http://localhost:8080/api/daily-goals";
 
 /* 오늘 목표 */
-const todayGoals = goals.filter(function (goal) {
-  return goal.date === todayText;
-});
+let todayGoals = [];
+
+/* 오늘 목표 DB에서 가져오기 */
+async function fetchDailyGoals() {
+  const response = await fetch(dailyGoalApiUrl);
+
+  const goals = await response.json();
+
+  todayGoals = goals.filter(function (goal) {
+    return (
+      String(goal.userId) === String(currentUserId) &&
+      goal.goalDate === todayText
+    );
+  });
+
+  renderGoals();
+}
 
 /* 오늘 목표 출력 */
 function renderGoals() {
@@ -573,7 +587,7 @@ function renderChallenges() {
 
 
 /* 처음 화면 */
-renderGoals();
+fetchDailyGoals();
 
 renderTogetherChallenge();
 
