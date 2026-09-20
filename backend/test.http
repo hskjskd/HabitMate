@@ -189,3 +189,37 @@ Content-Type: application/json
   "goalDate": "2026-09-13",
   "name": "물 2L 마시기"
 }
+
+### ChallengeParticipant 생성 테스트
+POST http://localhost:8080/api/challenge-participants
+Content-Type: application/json
+
+{
+  "challengeId": 4,
+  "userId": 1,
+  "role": "owner",
+  "personalGoal": 8000,
+  "goalUnit": "step"
+}
+
+### ChallengeParticipant 전체 조회
+GET http://localhost:8080/api/challenge-participants
+
+
+### ChallengeParticipant 한 명 조회
+GET http://localhost:8080/api/challenge-participants/1
+
+
+### 특정 챌린지의 참여자 조회
+GET http://localhost:8080/api/challenge-participants/challenge/1
+
+
+### ChallengeParticipant 삭제
+DELETE http://localhost:8080/api/challenge-participants/1
+
+### 사용자 확인
+GET http://localhost:8080/api/users
+
+
+### 챌린지 확인
+GET http://localhost:8080/api/challenges
