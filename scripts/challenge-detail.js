@@ -1,13 +1,14 @@
 /* 선택한 챌린지 */
 
 const params = new URLSearchParams(window.location.search);
+
 const challengeId = params.get("id");
 
 
 /* 현재 사용자 */
 
 const currentUserId =
-  localStorage.getItem("currentUserId") || "local-user";
+  localStorage.getItem("currentUserId") || "1";
 
 
 /* 챌린지 */
@@ -17,23 +18,18 @@ let challenge = null;
 
 /* 참여자 정보 */
 
-let participants =
-  JSON.parse(localStorage.getItem("challengeParticipants")) || [];
+let participants = [];
 
 
 /* 현재 사용자의 참여 정보 */
 
-let myParticipant = participants.find(function (participant) {
-  return (
-    String(participant.challengeId) === String(challengeId) &&
-    String(participant.participantId) === String(currentUserId)
-  );
-});
+let myParticipant = null;
 
 
 /* 오늘 날짜 */
 
 const today = new Date();
+
 today.setHours(0, 0, 0, 0);
 
 
@@ -93,9 +89,12 @@ function getMyProgress() {
   }
 
   const successDays = getMySuccessDays();
+
   const period = Number(challenge.period) || 1;
 
-  let progress = Math.round((successDays / period) * 100);
+  let progress = Math.round(
+    (successDays / period) * 100
+  );
 
   if (progress > 100) {
     progress = 100;
@@ -112,34 +111,49 @@ function saveParticipants() {
     return;
   }
 
-  const participantIndex = participants.findIndex(function (participant) {
-    return (
-      String(participant.challengeId) === String(challengeId) &&
-      String(participant.participantId) === String(currentUserId)
-    );
-  });
+  const savedParticipants =
+    JSON.parse(
+      localStorage.getItem("challengeParticipants")
+    ) || [];
+
+  const participantIndex =
+    savedParticipants.findIndex(function (participant) {
+      return (
+        String(participant.challengeId) ===
+          String(challengeId) &&
+        String(
+          participant.userId ||
+          participant.participantId
+        ) === String(currentUserId)
+      );
+    });
 
   if (participantIndex !== -1) {
-    participants[participantIndex] = myParticipant;
+    savedParticipants[participantIndex] =
+      myParticipant;
+  } else {
+    savedParticipants.push(myParticipant);
   }
 
   localStorage.setItem(
     "challengeParticipants",
-    JSON.stringify(participants)
+    JSON.stringify(savedParticipants)
   );
 }
 
 
 /* 참여자 목록 */
 
-const participantList = document.querySelector(".participant-list");
+const participantList =
+  document.querySelector(".participant-list");
 
 
 /* 참여자 이름 가져오기 */
 
 function getParticipantName(participant) {
   if (
-    String(participant.participantId) === String(currentUserId)
+    String(participant.userId) ===
+    String(currentUserId)
   ) {
     return "나";
   }
@@ -180,15 +194,22 @@ function renderParticipants() {
 
   participantList.innerHTML = "";
 
-  const challengeParticipants = participants.filter(function (participant) {
-    return String(participant.challengeId) === String(challengeId);
-  });
+  const challengeParticipants =
+    participants.filter(function (participant) {
+      return (
+        String(participant.challengeId) ===
+        String(challengeId)
+      );
+    });
 
   if (challengeParticipants.length === 0) {
-    const emptyMessage = document.createElement("p");
+    const emptyMessage =
+      document.createElement("p");
 
     emptyMessage.className = "participant-empty";
-    emptyMessage.innerText = "아직 참여자가 없어요.";
+
+    emptyMessage.innerText =
+      "아직 참여자가 없어요.";
 
     participantList.append(emptyMessage);
 
@@ -196,14 +217,16 @@ function renderParticipants() {
   }
 
   challengeParticipants.forEach(function (participant) {
-    const participantElement = document.createElement("div");
+    const participantElement =
+      document.createElement("div");
 
     participantElement.className = "participant";
 
     const name = getParticipantName(participant);
 
     if (
-      String(participant.participantId) === String(currentUserId)
+      String(participant.userId) ===
+      String(currentUserId)
     ) {
       participantElement.classList.add("me");
     }
@@ -222,9 +245,11 @@ function renderParticipants() {
   });
 
   if (challenge.mode === "together") {
-    const inviteMemberButton = document.createElement("button");
+    const inviteMemberButton =
+      document.createElement("button");
 
     inviteMemberButton.type = "button";
+
     inviteMemberButton.className = "invite-member";
 
     inviteMemberButton.innerHTML = `
@@ -234,16 +259,21 @@ function renderParticipants() {
 
     participantList.append(inviteMemberButton);
 
-    inviteMemberButton.addEventListener("click", function () {
-      const inviteCode = challenge.inviteCode || "";
+    inviteMemberButton.addEventListener(
+      "click",
+      function () {
+        const inviteCode =
+          challenge.inviteCode || "";
 
-      if (!inviteCode) {
-        alert("초대 코드가 없습니다.");
-        return;
+        if (!inviteCode) {
+          alert("초대 코드가 없습니다.");
+
+          return;
+        }
+
+        alert("초대 코드 : " + inviteCode);
       }
-
-      alert("초대 코드 : " + inviteCode);
-    });
+    );
   }
 }
 
@@ -256,44 +286,64 @@ function renderChallengeDetail() {
   }
 
   const challengeImage =
-    document.querySelector(".challenge-image span");
+    document.querySelector(
+      ".challenge-image span"
+    );
 
   const challengeTitle =
-    document.querySelector(".challenge-text h2");
+    document.querySelector(
+      ".challenge-text h2"
+    );
 
   const challengeDescription =
-    document.querySelector(".challenge-text > p");
+    document.querySelector(
+      ".challenge-text > p"
+    );
 
   const challengeMeta =
-    document.querySelectorAll(".challenge-meta span");
+    document.querySelectorAll(
+      ".challenge-meta span"
+    );
 
   const challengeDday =
-    document.querySelector(".challenge-dday strong");
+    document.querySelector(
+      ".challenge-dday strong"
+    );
 
   const progressText =
-    document.querySelector(".progress-header strong");
+    document.querySelector(
+      ".progress-header strong"
+    );
 
   const progressBar =
-    document.querySelector(".progress-bar");
+    document.querySelector(
+      ".progress-bar"
+    );
 
   const progressDescription =
-    document.querySelector(".progress-section > p");
+    document.querySelector(
+      ".progress-section > p"
+    );
 
   const infoItems =
-    document.querySelectorAll(".info-item");
+    document.querySelectorAll(
+      ".info-item"
+    );
 
 
   /* 챌린지 아이콘 */
 
   if (challengeImage) {
-    challengeImage.innerText = challenge.icon || "🎯";
+    challengeImage.innerText =
+      challenge.icon || "🎯";
   }
 
 
   /* 챌린지 제목 */
 
   if (challengeTitle) {
-    challengeTitle.innerText = challenge.title;
+    challengeTitle.innerText =
+      challenge.title;
   }
 
 
@@ -301,7 +351,8 @@ function renderChallengeDetail() {
 
   if (challengeDescription) {
     challengeDescription.innerText =
-      challenge.description || "설정된 설명이 없습니다.";
+      challenge.description ||
+      "설정된 설명이 없습니다.";
   }
 
 
@@ -322,7 +373,8 @@ function renderChallengeDetail() {
 
   if (challengeMeta[1]) {
     if (challenge.mode === "solo") {
-      challengeMeta[1].innerText = "혼자 도전";
+      challengeMeta[1].innerText =
+        "혼자 도전";
     } else {
       const challengeParticipants =
         participants.filter(function (participant) {
@@ -333,7 +385,8 @@ function renderChallengeDetail() {
         });
 
       challengeMeta[1].innerText =
-        challengeParticipants.length + "명 참여 중";
+        challengeParticipants.length +
+        "명 참여 중";
     }
   }
 
@@ -341,13 +394,16 @@ function renderChallengeDetail() {
   /* 종료 날짜 */
 
   const endDate =
-    new Date(challenge.endDate + "T00:00:00");
+    new Date(
+      challenge.endDate + "T00:00:00"
+    );
 
 
   /* 남은 날짜 */
 
   let remainingDays = Math.ceil(
-    (endDate - today) / (1000 * 60 * 60 * 24)
+    (endDate - today) /
+      (1000 * 60 * 60 * 24)
   );
 
   if (remainingDays < 0) {
@@ -358,25 +414,30 @@ function renderChallengeDetail() {
   /* D-day */
 
   if (challengeDday) {
-    challengeDday.innerText = "D-" + remainingDays;
+    challengeDday.innerText =
+      "D-" + remainingDays;
   }
 
 
   /* 나의 성공 일수 */
 
-  const mySuccessDays = getMySuccessDays();
+  const mySuccessDays =
+    getMySuccessDays();
 
 
   /* 나의 진행률 */
 
-  const myProgress = getMyProgress();
+  const myProgress =
+    getMyProgress();
 
   if (progressText) {
-    progressText.innerText = myProgress + "%";
+    progressText.innerText =
+      myProgress + "%";
   }
 
   if (progressBar) {
-    progressBar.style.width = myProgress + "%";
+    progressBar.style.width =
+      myProgress + "%";
   }
 
   if (progressDescription) {
@@ -391,7 +452,8 @@ function renderChallengeDetail() {
   /* 챌린지 정보 기간 */
 
   if (infoItems[0]) {
-    const periodText = infoItems[0].querySelector("p");
+    const periodText =
+      infoItems[0].querySelector("p");
 
     if (periodText) {
       periodText.innerText =
@@ -418,25 +480,33 @@ function renderChallengeDetail() {
       myParticipant.personalGoal +
       " " +
       getGoalUnit(
-        myParticipant.unit || myParticipant.goalUnit
+        myParticipant.unit ||
+        myParticipant.goalUnit
       );
   } else if (challenge.customGoal) {
     goalText = challenge.customGoal;
   } else {
-    goalText = "설정된 목표가 없습니다.";
+    goalText =
+      "설정된 목표가 없습니다.";
   }
 
   if (infoItems[1]) {
-    const goalElement = infoItems[1].querySelector("p");
+    const goalElement =
+      infoItems[1].querySelector("p");
+
     const goalTitle =
-      infoItems[1].querySelector(".info-title");
+      infoItems[1].querySelector(
+        ".info-title"
+      );
 
     if (goalTitle) {
-      goalTitle.innerText = "나의 목표";
+      goalTitle.innerText =
+        "나의 목표";
     }
 
     if (goalElement) {
-      goalElement.innerText = goalText;
+      goalElement.innerText =
+        goalText;
     }
   }
 
@@ -445,28 +515,34 @@ function renderChallengeDetail() {
 
   if (infoItems[2]) {
     const lastInfoTitle =
-      infoItems[2].querySelector(".info-title");
+      infoItems[2].querySelector(
+        ".info-title"
+      );
 
     const lastInfoText =
       infoItems[2].querySelector("p");
 
     if (challenge.mode === "solo") {
       if (lastInfoTitle) {
-        lastInfoTitle.innerText = "성공 보상";
+        lastInfoTitle.innerText =
+          "성공 보상";
       }
 
       if (lastInfoText) {
         lastInfoText.innerText =
-          challenge.reward || "설정하지 않음";
+          challenge.reward ||
+          "설정하지 않음";
       }
     } else {
       if (lastInfoTitle) {
-        lastInfoTitle.innerText = "실패 시 약속";
+        lastInfoTitle.innerText =
+          "실패 시 약속";
       }
 
       if (lastInfoText) {
         lastInfoText.innerText =
-          challenge.promise || "설정하지 않음";
+          challenge.promise ||
+          "설정하지 않음";
       }
     }
   }
@@ -475,79 +551,108 @@ function renderChallengeDetail() {
 
 /* 인증 방식 */
 
-const checkTypes = document.querySelectorAll(".check-type");
+const checkTypes =
+  document.querySelectorAll(
+    ".check-type"
+  );
 
-const photoCheck = document.querySelector(".photo-check");
+const photoCheck =
+  document.querySelector(
+    ".photo-check"
+  );
 
-const textCheck = document.querySelector(".text-check");
+const textCheck =
+  document.querySelector(
+    ".text-check"
+  );
 
 
 /* 인증 방식 선택 */
 
 checkTypes.forEach(function (button) {
-  button.addEventListener("click", function () {
-    checkTypes.forEach(function (item) {
-      item.classList.remove("active");
-    });
+  button.addEventListener(
+    "click",
+    function () {
+      checkTypes.forEach(function (item) {
+        item.classList.remove("active");
+      });
 
-    button.classList.add("active");
+      button.classList.add("active");
 
-    const type = button.dataset.type;
+      const type =
+        button.dataset.type;
 
-    if (type === "photo") {
-      if (photoCheck) {
-        photoCheck.style.display = "block";
+      if (type === "photo") {
+        if (photoCheck) {
+          photoCheck.style.display =
+            "block";
+        }
+
+        if (textCheck) {
+          textCheck.style.display =
+            "none";
+        }
       }
 
-      if (textCheck) {
-        textCheck.style.display = "none";
+      if (type === "text") {
+        if (photoCheck) {
+          photoCheck.style.display =
+            "none";
+        }
+
+        if (textCheck) {
+          textCheck.style.display =
+            "block";
+        }
       }
     }
-
-    if (type === "text") {
-      if (photoCheck) {
-        photoCheck.style.display = "none";
-      }
-
-      if (textCheck) {
-        textCheck.style.display = "block";
-      }
-    }
-  });
+  );
 });
 
 
 /* 인증 글 */
 
 const checkText =
-  document.querySelector('textarea[name="checkText"]');
+  document.querySelector(
+    'textarea[name="checkText"]'
+  );
 
 
 /* 인증 글자 수 */
 
 const checkTextCount =
-  document.querySelector(".check-text-count");
+  document.querySelector(
+    ".check-text-count"
+  );
 
 
 /* 글자 수 표시 */
 
 if (checkText && checkTextCount) {
-  checkText.addEventListener("input", function () {
-    checkTextCount.innerText = checkText.value.length;
-  });
+  checkText.addEventListener(
+    "input",
+    function () {
+      checkTextCount.innerText =
+        checkText.value.length;
+    }
+  );
 }
 
 
 /* 사진 입력 */
 
 const photoInput =
-  document.querySelector('.photo-check input[type="file"]');
+  document.querySelector(
+    '.photo-check input[type="file"]'
+  );
 
 
 /* 사진 미리보기 */
 
 const photoPreview =
-  document.querySelector(".photo-preview");
+  document.querySelector(
+    ".photo-preview"
+  );
 
 
 /* 선택한 사진 */
@@ -558,189 +663,294 @@ let selectedPhoto = null;
 /* 사진 선택 */
 
 if (photoInput) {
-  photoInput.addEventListener("change", function () {
-    const file = photoInput.files[0];
+  photoInput.addEventListener(
+    "change",
+    function () {
+      const file =
+        photoInput.files[0];
 
-    if (!file) {
-      selectedPhoto = null;
-      return;
-    }
+      if (!file) {
+        selectedPhoto = null;
 
-    if (!file.type.startsWith("image/")) {
-      alert("이미지 파일을 선택해주세요.");
-
-      photoInput.value = "";
-      selectedPhoto = null;
-
-      return;
-    }
-
-    selectedPhoto = file;
-
-    const reader = new FileReader();
-
-    reader.addEventListener("load", function () {
-      if (!photoPreview) {
         return;
       }
 
-      photoPreview.innerHTML = "";
+      if (
+        !file.type.startsWith("image/")
+      ) {
+        alert(
+          "이미지 파일을 선택해주세요."
+        );
 
-      const image = document.createElement("img");
+        photoInput.value = "";
 
-      image.src = reader.result;
-      image.alt = "인증 사진";
+        selectedPhoto = null;
 
-      photoPreview.appendChild(image);
-    });
+        return;
+      }
 
-    reader.readAsDataURL(file);
-  });
+      selectedPhoto = file;
+
+      const reader =
+        new FileReader();
+
+      reader.addEventListener(
+        "load",
+        function () {
+          if (!photoPreview) {
+            return;
+          }
+
+          photoPreview.innerHTML = "";
+
+          const image =
+            document.createElement("img");
+
+          image.src = reader.result;
+
+          image.alt = "인증 사진";
+
+          photoPreview.appendChild(image);
+        }
+      );
+
+      reader.readAsDataURL(file);
+    }
+  );
 }
 
 
 /* 오늘 인증 버튼 */
 
 const checkButton =
-  document.querySelector(".check-button");
+  document.querySelector(
+    ".check-button"
+  );
 
 
 /* 오늘 인증 */
 
 if (checkButton) {
-  checkButton.addEventListener("click", function () {
-    const activeType =
-      document.querySelector(".check-type.active");
+  checkButton.addEventListener(
+    "click",
+    function () {
+      const activeType =
+        document.querySelector(
+          ".check-type.active"
+        );
 
-    if (!activeType) {
-      alert("인증 방식을 선택해주세요.");
-      return;
+      if (!activeType) {
+        alert(
+          "인증 방식을 선택해주세요."
+        );
+
+        return;
+      }
+
+      const type =
+        activeType.dataset.type;
+
+      if (!challenge) {
+        alert(
+          "챌린지 정보를 찾을 수 없어요."
+        );
+
+        return;
+      }
+
+      if (!myParticipant) {
+        alert(
+          "참여 정보를 찾을 수 없어요."
+        );
+
+        return;
+      }
+
+      const currentDate =
+        new Date();
+
+      currentDate.setHours(
+        0,
+        0,
+        0,
+        0
+      );
+
+      const endDate =
+        new Date(
+          challenge.endDate +
+            "T00:00:00"
+        );
+
+      if (currentDate > endDate) {
+        alert(
+          "이미 종료된 챌린지입니다."
+        );
+
+        location.href =
+          "challenge-report.html?id=" +
+          encodeURIComponent(
+            challenge.challengeId
+          );
+
+        return;
+      }
+
+      const startDate =
+        new Date(
+          challenge.startDate +
+            "T00:00:00"
+        );
+
+      if (currentDate < startDate) {
+        alert(
+          "아직 시작하지 않은 챌린지입니다."
+        );
+
+        return;
+      }
+
+      if (
+        type === "photo" &&
+        selectedPhoto === null
+      ) {
+        alert(
+          "인증할 사진을 선택해주세요."
+        );
+
+        return;
+      }
+
+      if (
+        type === "text" &&
+        (!checkText ||
+          checkText.value.trim() === "")
+      ) {
+        alert(
+          "인증 내용을 입력해주세요."
+        );
+
+        return;
+      }
+
+      const year =
+        currentDate.getFullYear();
+
+      const month =
+        String(
+          currentDate.getMonth() + 1
+        ).padStart(2, "0");
+
+      const day =
+        String(
+          currentDate.getDate()
+        ).padStart(2, "0");
+
+      const todayText =
+        year +
+        "-" +
+        month +
+        "-" +
+        day;
+
+      if (
+        !Array.isArray(
+          myParticipant.checkRecords
+        )
+      ) {
+        myParticipant.checkRecords = [];
+      }
+
+      const todayRecord =
+        myParticipant.checkRecords.find(
+          function (record) {
+            return (
+              record.date === todayText
+            );
+          }
+        );
+
+      if (todayRecord) {
+        alert(
+          "오늘은 이미 인증했어요."
+        );
+
+        return;
+      }
+
+      const checkRecord = {
+        date: todayText,
+        success: true,
+        type: type,
+      };
+
+      if (type === "text") {
+        checkRecord.text =
+          checkText.value.trim();
+      }
+
+      myParticipant.checkRecords.push(
+        checkRecord
+      );
+
+      myParticipant.successDays =
+        getMySuccessDays();
+
+      myParticipant.progress =
+        getMyProgress();
+
+      myParticipant.lastCheckDate =
+        todayText;
+
+      saveParticipants();
+
+      const progressText =
+        document.querySelector(
+          ".progress-header strong"
+        );
+
+      const progressBar =
+        document.querySelector(
+          ".progress-bar"
+        );
+
+      const progressDescription =
+        document.querySelector(
+          ".progress-section > p"
+        );
+
+      if (progressText) {
+        progressText.innerText =
+          myParticipant.progress +
+          "%";
+      }
+
+      if (progressBar) {
+        progressBar.style.width =
+          myParticipant.progress +
+          "%";
+      }
+
+      if (progressDescription) {
+        progressDescription.innerText =
+          myParticipant.successDays +
+          "일 성공 / 총 " +
+          challenge.period +
+          "일";
+      }
+
+      checkButton.innerText =
+        "✓ 오늘 인증 완료";
+
+      checkButton.classList.add(
+        "active"
+      );
+
+      alert(
+        "오늘 인증이 완료되었어요!"
+      );
     }
-
-    const type = activeType.dataset.type;
-
-    if (!challenge) {
-      alert("챌린지 정보를 찾을 수 없어요.");
-      return;
-    }
-
-    if (!myParticipant) {
-      alert("참여 정보를 찾을 수 없어요.");
-      return;
-    }
-
-    const currentDate = new Date();
-    currentDate.setHours(0, 0, 0, 0);
-
-    const endDate =
-      new Date(challenge.endDate + "T00:00:00");
-
-    if (currentDate > endDate) {
-      alert("이미 종료된 챌린지입니다.");
-
-      location.href =
-        "challenge-report.html?id=" +
-        encodeURIComponent(challenge.challengeId);
-
-      return;
-    }
-
-    const startDate =
-      new Date(challenge.startDate + "T00:00:00");
-
-    if (currentDate < startDate) {
-      alert("아직 시작하지 않은 챌린지입니다.");
-      return;
-    }
-
-    if (type === "photo" && selectedPhoto === null) {
-      alert("인증할 사진을 선택해주세요.");
-      return;
-    }
-
-    if (
-      type === "text" &&
-      (!checkText || checkText.value.trim() === "")
-    ) {
-      alert("인증 내용을 입력해주세요.");
-      return;
-    }
-
-    const year = currentDate.getFullYear();
-
-    const month =
-      String(currentDate.getMonth() + 1).padStart(2, "0");
-
-    const day =
-      String(currentDate.getDate()).padStart(2, "0");
-
-    const todayText =
-      year + "-" + month + "-" + day;
-
-    if (!Array.isArray(myParticipant.checkRecords)) {
-      myParticipant.checkRecords = [];
-    }
-
-    const todayRecord =
-      myParticipant.checkRecords.find(function (record) {
-        return record.date === todayText;
-      });
-
-    if (todayRecord) {
-      alert("오늘은 이미 인증했어요.");
-      return;
-    }
-
-    const checkRecord = {
-      date: todayText,
-      success: true,
-      type: type,
-    };
-
-    if (type === "text") {
-      checkRecord.text = checkText.value.trim();
-    }
-
-    myParticipant.checkRecords.push(checkRecord);
-
-    myParticipant.successDays = getMySuccessDays();
-    myParticipant.progress = getMyProgress();
-    myParticipant.lastCheckDate = todayText;
-
-    saveParticipants();
-
-    const progressText =
-      document.querySelector(".progress-header strong");
-
-    const progressBar =
-      document.querySelector(".progress-bar");
-
-    const progressDescription =
-      document.querySelector(".progress-section > p");
-
-    if (progressText) {
-      progressText.innerText =
-        myParticipant.progress + "%";
-    }
-
-    if (progressBar) {
-      progressBar.style.width =
-        myParticipant.progress + "%";
-    }
-
-    if (progressDescription) {
-      progressDescription.innerText =
-        myParticipant.successDays +
-        "일 성공 / 총 " +
-        challenge.period +
-        "일";
-    }
-
-    checkButton.innerText = "✓ 오늘 인증 완료";
-    checkButton.classList.add("active");
-
-    alert("오늘 인증이 완료되었어요!");
-  });
+  );
 }
 
 
@@ -749,46 +959,71 @@ if (checkButton) {
 function checkTodayCompleted() {
   if (
     !myParticipant ||
-    !Array.isArray(myParticipant.checkRecords) ||
+    !Array.isArray(
+      myParticipant.checkRecords
+    ) ||
     !checkButton
   ) {
     return;
   }
 
-  const currentDate = new Date();
+  const currentDate =
+    new Date();
 
-  const year = currentDate.getFullYear();
+  const year =
+    currentDate.getFullYear();
 
   const month =
-    String(currentDate.getMonth() + 1).padStart(2, "0");
+    String(
+      currentDate.getMonth() + 1
+    ).padStart(2, "0");
 
   const day =
-    String(currentDate.getDate()).padStart(2, "0");
+    String(
+      currentDate.getDate()
+    ).padStart(2, "0");
 
   const todayText =
-    year + "-" + month + "-" + day;
+    year +
+    "-" +
+    month +
+    "-" +
+    day;
 
   const todayRecord =
-    myParticipant.checkRecords.find(function (record) {
-      return record.date === todayText;
-    });
+    myParticipant.checkRecords.find(
+      function (record) {
+        return (
+          record.date === todayText
+        );
+      }
+    );
 
   if (todayRecord) {
-    checkButton.innerText = "✓ 오늘 인증 완료";
-    checkButton.classList.add("active");
+    checkButton.innerText =
+      "✓ 오늘 인증 완료";
+
+    checkButton.classList.add(
+      "active"
+    );
   }
 }
 
 
 /* 초대 코드 */
 
-const codeText = document.querySelector(".code");
+const codeText =
+  document.querySelector(".code");
 
 const copyButton =
-  document.querySelector(".copy-button");
+  document.querySelector(
+    ".copy-button"
+  );
 
 const inviteSection =
-  document.querySelector(".invite-code");
+  document.querySelector(
+    ".invite-code"
+  );
 
 let inviteCode = "";
 
@@ -796,38 +1031,56 @@ let inviteCode = "";
 /* 초대 코드 복사 */
 
 if (copyButton) {
-  copyButton.addEventListener("click", function () {
-    if (!inviteCode) {
-      alert("초대 코드가 없습니다.");
-      return;
-    }
+  copyButton.addEventListener(
+    "click",
+    function () {
+      if (!inviteCode) {
+        alert(
+          "초대 코드가 없습니다."
+        );
 
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard
-        .writeText(inviteCode)
-        .then(function () {
-          copyComplete();
-        })
-        .catch(function () {
-          fallbackCopy(inviteCode);
-        });
-    } else {
-      fallbackCopy(inviteCode);
+        return;
+      }
+
+      if (
+        navigator.clipboard &&
+        window.isSecureContext
+      ) {
+        navigator.clipboard
+          .writeText(inviteCode)
+          .then(function () {
+            copyComplete();
+          })
+          .catch(function () {
+            fallbackCopy(inviteCode);
+          });
+      } else {
+        fallbackCopy(inviteCode);
+      }
     }
-  });
+  );
 }
 
 
 /* 복사 대체 방법 */
 
 function fallbackCopy(text) {
-  const textArea = document.createElement("textarea");
+  const textArea =
+    document.createElement(
+      "textarea"
+    );
 
   textArea.value = text;
-  textArea.style.position = "fixed";
-  textArea.style.opacity = "0";
 
-  document.body.appendChild(textArea);
+  textArea.style.position =
+    "fixed";
+
+  textArea.style.opacity =
+    "0";
+
+  document.body.appendChild(
+    textArea
+  );
 
   textArea.select();
 
@@ -846,10 +1099,12 @@ function copyComplete() {
     return;
   }
 
-  copyButton.innerText = "복사 완료";
+  copyButton.innerText =
+    "복사 완료";
 
   setTimeout(function () {
-    copyButton.innerText = "복사";
+    copyButton.innerText =
+      "복사";
   }, 1500);
 }
 
@@ -857,83 +1112,121 @@ function copyComplete() {
 /* 챌린지 삭제 버튼 */
 
 const deleteButton =
-  document.querySelector(".delete-button");
+  document.querySelector(
+    ".delete-button"
+  );
 
 
 /* 챌린지 삭제 */
 
 if (deleteButton) {
-  deleteButton.addEventListener("click", async function () {
-    if (!challenge) {
-      alert("삭제할 챌린지 정보를 찾을 수 없어요.");
-      return;
-    }
+  deleteButton.addEventListener(
+    "click",
+    async function () {
+      if (!challenge) {
+        alert(
+          "삭제할 챌린지 정보를 찾을 수 없어요."
+        );
 
-    if (
-      !myParticipant ||
-      myParticipant.role !== "owner"
-    ) {
-      alert("챌린지를 만든 사람만 삭제할 수 있어요.");
-      return;
-    }
-
-    const result =
-      confirm("챌린지를 삭제하시겠어요?");
-
-    if (!result) {
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        "http://localhost:8080/api/challenges/" +
-          challengeId,
-        {
-          method: "DELETE",
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("챌린지 삭제 실패");
+        return;
       }
 
-      participants = participants.filter(function (participant) {
-        return (
-          String(participant.challengeId) !==
-          String(challengeId)
+      if (
+        !myParticipant ||
+        myParticipant.role !== "owner"
+      ) {
+        alert(
+          "챌린지를 만든 사람만 삭제할 수 있어요."
         );
-      });
 
-      localStorage.setItem(
-        "challengeParticipants",
-        JSON.stringify(participants)
-      );
+        return;
+      }
 
-      alert("챌린지가 삭제되었어요.");
+      const result =
+        confirm(
+          "챌린지를 삭제하시겠어요?"
+        );
 
-      location.href = "challenge-list.html";
-    } catch (error) {
-      console.error("챌린지 삭제 오류:", error);
+      if (!result) {
+        return;
+      }
 
-      alert(
-        "챌린지를 삭제하는 중 오류가 발생했습니다."
-      );
+      try {
+        const response =
+          await fetch(
+            "http://localhost:8080/api/challenges/" +
+              challengeId,
+            {
+              method: "DELETE",
+            }
+          );
+
+        if (!response.ok) {
+          throw new Error(
+            "챌린지 삭제 실패"
+          );
+        }
+
+        const savedParticipants =
+          JSON.parse(
+            localStorage.getItem(
+              "challengeParticipants"
+            )
+          ) || [];
+
+        const remainingParticipants =
+          savedParticipants.filter(
+            function (participant) {
+              return (
+                String(
+                  participant.challengeId
+                ) !==
+                String(challengeId)
+              );
+            }
+          );
+
+        localStorage.setItem(
+          "challengeParticipants",
+          JSON.stringify(
+            remainingParticipants
+          )
+        );
+
+        alert(
+          "챌린지가 삭제되었어요."
+        );
+
+        location.href =
+          "challenge-list.html";
+      } catch (error) {
+        console.error(
+          "챌린지 삭제 오류:",
+          error
+        );
+
+        alert(
+          "챌린지를 삭제하는 중 오류가 발생했습니다."
+        );
+      }
     }
-  });
+  );
 }
 
 
 /* 처음 사진 인증 화면 표시 */
 
 if (photoCheck) {
-  photoCheck.style.display = "block";
+  photoCheck.style.display =
+    "block";
 }
 
 
 /* 처음 글 인증 화면 숨김 */
 
 if (textCheck) {
-  textCheck.style.display = "none";
+  textCheck.style.display =
+    "none";
 }
 
 
@@ -941,64 +1234,149 @@ if (textCheck) {
 
 async function loadChallengeDetail() {
   if (!challengeId) {
-    alert("챌린지 정보가 올바르지 않아요.");
+    alert(
+      "챌린지 정보가 올바르지 않아요."
+    );
 
-    location.href = "challenge-list.html";
+    location.href =
+      "challenge-list.html";
 
     return;
   }
 
   try {
-    const response = await fetch(
-      "http://localhost:8080/api/challenges/" +
-        challengeId
-    );
+    const response =
+      await fetch(
+        "http://localhost:8080/api/challenges/" +
+          challengeId
+      );
 
     if (!response.ok) {
       throw new Error(
-        "챌린지 상세 조회 실패: " + response.status
+        "챌린지 상세 조회 실패: " +
+          response.status
       );
     }
 
-    challenge = await response.json();
+    challenge =
+      await response.json();
 
-    console.log("DB 챌린지 상세:", challenge);
+    console.log(
+      "DB 챌린지 상세:",
+      challenge
+    );
 
 
-    /* 참여자 정보 다시 확인 */
+    /* 참여자 정보 조회 */
+
+    const participantResponse =
+      await fetch(
+        "http://localhost:8080/api/challenge-participants/challenge/" +
+          challengeId
+      );
+
+    if (!participantResponse.ok) {
+      throw new Error(
+        "참여자 조회 실패: " +
+          participantResponse.status
+      );
+    }
 
     participants =
-      JSON.parse(
-        localStorage.getItem("challengeParticipants")
-      ) || [];
+      await participantResponse.json();
 
-    myParticipant = participants.find(function (participant) {
-      return (
-        String(participant.challengeId) ===
-          String(challengeId) &&
-        String(participant.participantId) ===
-          String(currentUserId)
+    console.log(
+      "DB 참여자 목록:",
+      participants
+    );
+
+
+    /* 현재 사용자 참여 정보 */
+
+    myParticipant =
+      participants.find(
+        function (participant) {
+          return (
+            String(
+              participant.challengeId
+            ) ===
+              String(challengeId) &&
+            String(
+              participant.userId
+            ) ===
+              String(currentUserId)
+          );
+        }
       );
-    });
 
     if (!myParticipant) {
-      alert("참여 중인 챌린지가 아니에요.");
+      alert(
+        "참여 중인 챌린지가 아니에요."
+      );
 
-      location.href = "challenge-list.html";
+      location.href =
+        "challenge-list.html";
 
       return;
+    }
+
+
+    /*
+      인증 기록은 아직 백엔드 API가 없으므로
+      기존 localStorage 기록이 있으면 합쳐서 사용
+    */
+
+    const savedParticipants =
+      JSON.parse(
+        localStorage.getItem(
+          "challengeParticipants"
+        )
+      ) || [];
+
+    const savedParticipant =
+      savedParticipants.find(
+        function (participant) {
+          return (
+            String(
+              participant.challengeId
+            ) ===
+              String(challengeId) &&
+            String(
+              participant.userId ||
+              participant.participantId
+            ) ===
+              String(currentUserId)
+          );
+        }
+      );
+
+    if (
+      savedParticipant &&
+      Array.isArray(
+        savedParticipant.checkRecords
+      )
+    ) {
+      myParticipant.checkRecords =
+        savedParticipant.checkRecords;
+    } else {
+      myParticipant.checkRecords = [];
     }
 
 
     /* 종료된 챌린지 확인 */
 
     const endDate =
-      new Date(challenge.endDate + "T00:00:00");
+      new Date(
+        challenge.endDate +
+          "T00:00:00"
+      );
 
     if (today > endDate) {
       location.href =
         "challenge-report.html?id=" +
-        encodeURIComponent(challenge.challengeId);
+        encodeURIComponent(
+          challenge.challengeId
+        );
 
       return;
     }
@@ -1007,21 +1385,28 @@ async function loadChallengeDetail() {
     /* 상세 화면 출력 */
 
     renderChallengeDetail();
+
     renderParticipants();
+
     checkTodayCompleted();
 
 
     /* 초대 코드 */
 
-    if (challenge.mode === "together") {
-      inviteCode = challenge.inviteCode || "";
+    if (
+      challenge.mode === "together"
+    ) {
+      inviteCode =
+        challenge.inviteCode || "";
 
       if (codeText) {
-        codeText.innerText = inviteCode || "-";
+        codeText.innerText =
+          inviteCode || "-";
       }
 
       if (inviteSection) {
-        inviteSection.style.display = "block";
+        inviteSection.style.display =
+          "block";
       }
     } else {
       inviteCode = "";
@@ -1031,7 +1416,8 @@ async function loadChallengeDetail() {
       }
 
       if (inviteSection) {
-        inviteSection.style.display = "none";
+        inviteSection.style.display =
+          "none";
       }
     }
 
@@ -1042,7 +1428,8 @@ async function loadChallengeDetail() {
       deleteButton &&
       myParticipant.role !== "owner"
     ) {
-      deleteButton.style.display = "none";
+      deleteButton.style.display =
+        "none";
     }
   } catch (error) {
     console.error(
@@ -1050,9 +1437,12 @@ async function loadChallengeDetail() {
       error
     );
 
-    alert("챌린지 정보를 찾을 수 없어요.");
+    alert(
+      "챌린지 정보를 찾을 수 없어요."
+    );
 
-    location.href = "challenge-list.html";
+    location.href =
+      "challenge-list.html";
   }
 }
 
