@@ -14,15 +14,10 @@ const personalGoalInput = document.querySelector("#personal-goal");
 const goalUnit = document.querySelector("#goal-unit");
 const joinChallengeButton = document.querySelector("#join-challenge-button");
 
-const currentUserId =
-  localStorage.getItem("currentUserId") || "local-user";
+const currentUserId = 1;
 
 let challenges = [];
-
-/* 참여자 정보는 백엔드 연결 전까지 localStorage 사용 */
-let participants =
-  JSON.parse(localStorage.getItem("challengeParticipants")) || [];
-
+let participants = [];
 let selectedChallenge = null;
 
 const today = new Date();
@@ -91,7 +86,7 @@ function getMyParticipant(challengeId) {
   return participants.find(function (participant) {
     return (
       String(participant.challengeId) === String(challengeId) &&
-      String(participant.participantId) === String(currentUserId)
+      String(participant.userId) === String(currentUserId)
     );
   });
 }
@@ -108,6 +103,25 @@ function getSuccessDays(participant) {
   return records.filter(function (record) {
     return record.success === true;
   }).length;
+}
+
+
+/* 참여자 목록 조회 */
+
+async function loadParticipants() {
+  const response = await fetch(
+    "http://localhost:8080/api/challenge-participants"
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      "참여자 목록 조회 실패: " + response.status
+    );
+  }
+
+  participants = await response.json();
+
+  console.log("DB 참여자 목록:", participants);
 }
 
 
@@ -150,6 +164,8 @@ async function loadChallenges() {
       }
     });
 
+    await loadParticipants();
+
     renderChallenges("ongoing");
   } catch (error) {
     console.error("챌린지 목록 조회 오류:", error);
@@ -170,9 +186,6 @@ async function loadChallenges() {
 
 function renderChallenges(status) {
   challengeList.innerHTML = "";
-
-  participants =
-    JSON.parse(localStorage.getItem("challengeParticipants")) || [];
 
   const filteredChallenges = challenges.filter(function (challenge) {
     const myParticipant =
@@ -298,11 +311,6 @@ function renderChallenges(status) {
 
     challengeList.append(challengeCard);
   });
-
-  localStorage.setItem(
-    "challengeParticipants",
-    JSON.stringify(participants)
-  );
 }
 
 
@@ -421,7 +429,7 @@ inviteCodeInput.addEventListener("keydown", function (event) {
 
 /* 챌린지 참여 */
 
-joinChallengeButton.addEventListener("click", function () {
+joinChallengeButton.addEventListener("click", async function () {
   if (!selectedChallenge) {
     alert("초대코드를 먼저 확인해주세요.");
 
@@ -442,17 +450,12 @@ joinChallengeButton.addEventListener("click", function () {
     return;
   }
 
-  participants =
-    JSON.parse(
-      localStorage.getItem("challengeParticipants")
-    ) || [];
-
   const alreadyJoined =
     participants.some(function (participant) {
       return (
         String(participant.challengeId) ===
           String(selectedChallenge.challengeId) &&
-        String(participant.participantId) ===
+        String(participant.userId) ===
           String(currentUserId)
       );
     });
@@ -466,32 +469,50 @@ joinChallengeButton.addEventListener("click", function () {
   const selectedUnit =
     selectedChallenge.goalUnit || "";
 
-  const participant = {
+  const participantData = {
     challengeId: selectedChallenge.challengeId,
-    participantId: currentUserId,
+    userId: currentUserId,
     role: "member",
     personalGoal: personalGoal,
-    unit: selectedUnit,
-    successDays: 0,
-    progress: 0,
-    checkRecords: [],
-    joinedAt: new Date().toISOString(),
+    goalUnit: selectedUnit,
   };
 
-  participants.push(participant);
-
-  localStorage.setItem(
-    "challengeParticipants",
-    JSON.stringify(participants)
-  );
-
-  alert("챌린지에 참여했어요!");
-
-  location.href =
-    "challenge-detail.html?id=" +
-    encodeURIComponent(
-      selectedChallenge.challengeId
+  try {
+    const response = await fetch(
+      "http://localhost:8080/api/challenge-participants",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(participantData),
+      }
     );
+
+    if (!response.ok) {
+      throw new Error(
+        "챌린지 참여 실패: " + response.status
+      );
+    }
+
+    const savedParticipant = await response.json();
+
+    participants.push(savedParticipant);
+
+    console.log("저장된 참여자:", savedParticipant);
+
+    alert("챌린지에 참여했어요!");
+
+    location.href =
+      "challenge-detail.html?id=" +
+      encodeURIComponent(
+        selectedChallenge.challengeId
+      );
+  } catch (error) {
+    console.error("챌린지 참여 오류:", error);
+
+    alert("챌린지 참여 중 오류가 발생했습니다.");
+  }
 });
 
 
