@@ -10,7 +10,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/daily-goals")
-@CrossOrigin(origins = "*")
 public class DailyGoalController {
 
     private final DailyGoalService dailyGoalService;

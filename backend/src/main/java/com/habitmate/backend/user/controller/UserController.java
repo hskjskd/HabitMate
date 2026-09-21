@@ -1,14 +1,15 @@
 package com.habitmate.backend.user.controller;
 
 import com.habitmate.backend.user.request.CreateUserRequest;
+import com.habitmate.backend.user.request.LoginRequest;
 import com.habitmate.backend.user.request.UpdateUserRequest;
 import com.habitmate.backend.user.entity.User;
 import com.habitmate.backend.user.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@CrossOrigin(origins = "*")
 @RestController
 public class UserController {
 
@@ -34,13 +35,52 @@ public class UserController {
     @PostMapping("/api/users")
     public User createUser(@RequestBody CreateUserRequest request) {
 
-        User user = new User(
+        return userService.createUser(
                 request.getEmail(),
                 request.getPassword(),
                 request.getNickname()
         );
+    }
 
-        return userService.saveUser(user);
+    // 로그인
+    @PostMapping("/api/login")
+    public User login(
+            @RequestBody LoginRequest request,
+            HttpSession session
+    ) {
+
+        User user = userService.login(
+                request.getEmail(),
+                request.getPassword()
+        );
+
+        if (user == null) {
+            return null;
+        }
+
+        session.setAttribute("userId", user.getUserId());
+
+        return user;
+    }
+
+    // 현재 로그인한 사용자 조회
+    @GetMapping("/api/me")
+    public User getCurrentUser(HttpSession session) {
+
+        Long userId = (Long) session.getAttribute("userId");
+
+        if (userId == null) {
+            return null;
+        }
+
+        return userService.findUserById(userId);
+    }
+
+    // 로그아웃
+    @PostMapping("/api/logout")
+    public void logout(HttpSession session) {
+
+        session.invalidate();
     }
 
     // 회원 닉네임 수정

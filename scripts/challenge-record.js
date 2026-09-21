@@ -26,15 +26,37 @@ let currentMonth = today.getMonth();
 
 /* 처음에는 날짜를 선택하지 않음 */
 let selectedDate = null;
+/* 현재 사용자 */
+let currentUserId = null;
 
-/* 로그인 기능 연결 전 임시 사용자 */
-const currentUserId = 1;
+/* 로그인 사용자 가져오기 */
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
 
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  const user = await response.json();
+
+  if (!user) {
+    location.href = "login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+  return true;
+}
 /* 백엔드 API 주소 */
-const recordApiUrl = "http://localhost:8080/api/records";
+const recordApiUrl = "http://127.0.0.1:8080/api/records";
 
 /* 오늘 목표 API 주소 */
-const dailyGoalApiUrl = "http://localhost:8080/api/daily-goals";
+const dailyGoalApiUrl = "http://127.0.0.1:8080/api/daily-goals";
 
 /* 백엔드에서 가져온 개인 기록 */
 let personalRecords = [];
@@ -901,4 +923,14 @@ async function initializeCalendar() {
   }
 }
 
-initializeCalendar();
+async function init() {
+  const isLogin = await loadCurrentUser();
+
+  if (!isLogin) {
+    return;
+  }
+
+  await initializeCalendar();
+}
+
+init();

@@ -1,5 +1,31 @@
 /* 현재 사용자 */
-const currentUserId = localStorage.getItem("currentUserId") || "1";
+
+let currentUserId = null;
+
+/* 로그인 사용자 가져오기 */
+
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  const user = await response.json();
+
+  if (!user) {
+    location.href = "login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+  return true;
+}
 
 /* 챌린지 */
 let challenges = [];
@@ -7,9 +33,26 @@ let challenges = [];
 /* 챌린지 참여자 */
 let participants = [];
 
-/* 저장된 개인 기록 */
-const personalRecords =
-  JSON.parse(localStorage.getItem("personalRecords")) || [];
+/* 개인 기록 */
+let personalRecords = [];
+
+/* 개인 기록 DB 조회 */
+
+async function loadPersonalRecords() {
+  const response = await fetch("http://127.0.0.1:8080/api/records");
+
+  if (!response.ok) {
+    throw new Error("개인 기록 조회 실패: " + response.status);
+  }
+
+  const allRecords = await response.json();
+
+  personalRecords = allRecords.filter(function (record) {
+    return String(record.userId) === String(currentUserId);
+  });
+
+  console.log("DB 개인 기록:", personalRecords);
+}
 
 /* 오늘 날짜 */
 const today = new Date();
@@ -59,7 +102,7 @@ function getSuccessDays(challengeId) {
 /* 참여자 DB 조회 */
 async function loadParticipants() {
   const response = await fetch(
-    "http://localhost:8080/api/challenge-participants",
+    "http://127.0.0.1:8080/api/challenge-participants",
   );
 
   if (!response.ok) {
@@ -80,7 +123,7 @@ async function loadCheckRecords() {
   await Promise.all(
     myParticipants.map(async function (participant) {
       const response = await fetch(
-        "http://localhost:8080/api/challenge-records/member/" +
+        "http://127.0.0.1:8080/api/challenge-records/member/" +
           participant.memberId,
       );
 
@@ -98,7 +141,7 @@ async function loadCheckRecords() {
 /* 챌린지 DB 조회 */
 async function loadAnalysisData() {
   try {
-    const response = await fetch("http://localhost:8080/api/challenges");
+    const response = await fetch("http://127.0.0.1:8080/api/challenges");
 
     if (!response.ok) {
       throw new Error("챌린지 조회 실패: " + response.status);
@@ -111,6 +154,8 @@ async function loadAnalysisData() {
     await loadParticipants();
 
     await loadCheckRecords();
+
+    await loadPersonalRecords();
 
     /* 내가 참여한 챌린지만 가져오기 */
     challenges = allChallenges.filter(function (challenge) {
@@ -393,7 +438,7 @@ function renderAnalysis() {
 
     return personalRecords
       .filter(function (record) {
-        if (!record.date) {
+        if (!record.recordDate) {
           return false;
         }
 
@@ -405,7 +450,7 @@ function renderAnalysis() {
           return false;
         }
 
-        const recordDate = new Date(record.date);
+        const recordDate = new Date(record.recordDate);
 
         recordDate.setHours(0, 0, 0, 0);
 
@@ -413,7 +458,7 @@ function renderAnalysis() {
       })
       .map(function (record) {
         return {
-          date: record.date,
+          date: record.recordDate,
           weight: Number(record.weight),
         };
       })
@@ -928,4 +973,15 @@ function renderAnalysis() {
 }
 
 /* 처음 화면 */
-loadAnalysisData();
+
+async function init() {
+  const isLogin = await loadCurrentUser();
+
+  if (!isLogin) {
+    return;
+  }
+
+  await loadAnalysisData();
+}
+
+init();
