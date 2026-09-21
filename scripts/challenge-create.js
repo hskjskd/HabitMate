@@ -2,7 +2,6 @@
 
 const currentUserId = localStorage.getItem("currentUserId") || "local-user";
 
-
 /* 카테고리 선택 */
 
 const categoryItems = document.querySelectorAll(".category-item");
@@ -26,12 +25,10 @@ categoryItems.forEach(function (item) {
   });
 });
 
-
 /* 목표 설정 */
 
 const goalValue = document.querySelector('input[name="goalValue"]');
 const goalUnit = document.querySelector('select[name="goalUnit"]');
-
 
 /* 제목 글자 수 */
 
@@ -42,12 +39,9 @@ titleInput.addEventListener("input", function () {
   titleCount.innerText = titleInput.value.length;
 });
 
-
 /* 목표 설명 글자 수 */
 
-const descriptionInput = document.querySelector(
-  'textarea[name="description"]',
-);
+const descriptionInput = document.querySelector('textarea[name="description"]');
 
 const descriptionCount = document.querySelector(".description-count");
 
@@ -55,12 +49,10 @@ descriptionInput.addEventListener("input", function () {
   descriptionCount.innerText = descriptionInput.value.length;
 });
 
-
 /* 시작일, 종료일 */
 
 const startDate = document.querySelector('input[name="startDate"]');
 const endDate = document.querySelector('input[name="endDate"]');
-
 
 /* 기간 선택 */
 
@@ -93,7 +85,6 @@ periodButtons.forEach(function (button) {
   });
 });
 
-
 /* 시작일 변경 */
 
 startDate.addEventListener("change", function () {
@@ -101,7 +92,6 @@ startDate.addEventListener("change", function () {
     updateEndDate();
   }
 });
-
 
 /* 종료일 직접 변경 */
 
@@ -116,7 +106,6 @@ endDate.addEventListener("change", function () {
 
   selectedPeriod = null;
 });
-
 
 /* 종료일 자동 계산 */
 
@@ -136,7 +125,6 @@ function updateEndDate() {
   endDate.value = year + "-" + month + "-" + day;
 }
 
-
 /* 실제 챌린지 기간 계산 */
 
 function calculatePeriod(start, end) {
@@ -150,22 +138,15 @@ function calculatePeriod(start, end) {
   return Math.floor(difference / dayMilliseconds) + 1;
 }
 
-
 /* 도전 방식 */
 
-const participationOptions = document.querySelectorAll(
-  ".participation-option",
-);
+const participationOptions = document.querySelectorAll(".participation-option");
 
 const inviteSection = document.querySelector(".invite-section");
 
-const soloRewardSection = document.querySelector(
-  ".solo-reward-section",
-);
+const soloRewardSection = document.querySelector(".solo-reward-section");
 
-const groupPenaltySection = document.querySelector(
-  ".group-penalty-section",
-);
+const groupPenaltySection = document.querySelector(".group-penalty-section");
 
 let selectedMode = "solo";
 
@@ -190,7 +171,6 @@ participationOptions.forEach(function (button) {
     }
   });
 });
-
 
 /* 성공 보상, 실패 약속 선택 */
 
@@ -222,7 +202,6 @@ rewardOptions.forEach(function (button) {
   });
 });
 
-
 /* 랜덤 초대 코드 생성 */
 
 function createInviteCode() {
@@ -231,9 +210,7 @@ function createInviteCode() {
   let randomCode = "";
 
   for (let i = 0; i < 6; i++) {
-    const randomIndex = Math.floor(
-      Math.random() * characters.length,
-    );
+    const randomIndex = Math.floor(Math.random() * characters.length);
 
     randomCode += characters[randomIndex];
   }
@@ -241,12 +218,10 @@ function createInviteCode() {
   return "HABIT" + randomCode;
 }
 
-
 /* 초대 코드 중복 확인 */
 
 function createUniqueInviteCode() {
-  const challenges =
-    JSON.parse(localStorage.getItem("challenges")) || [];
+  const challenges = JSON.parse(localStorage.getItem("challenges")) || [];
 
   let inviteCode = createInviteCode();
 
@@ -265,7 +240,6 @@ function createUniqueInviteCode() {
   return inviteCode;
 }
 
-
 /* 챌린지 생성 */
 
 const challengeForm = document.querySelector(".challenge-form");
@@ -278,9 +252,7 @@ challengeForm.addEventListener("submit", async function (event) {
     return;
   }
 
-  const activeCategory = document.querySelector(
-    ".category-item.active",
-  );
+  const activeCategory = document.querySelector(".category-item.active");
 
   if (!activeCategory) {
     alert("카테고리를 선택해주세요.");
@@ -292,9 +264,7 @@ challengeForm.addEventListener("submit", async function (event) {
   let customGoalValue = "";
 
   if (selectedCategory === "custom") {
-    const customGoal = document.querySelector(
-      'input[name="customGoal"]',
-    );
+    const customGoal = document.querySelector('input[name="customGoal"]');
 
     if (customGoal.value.trim() === "") {
       alert("나만의 목표를 입력해주세요.");
@@ -325,10 +295,7 @@ challengeForm.addEventListener("submit", async function (event) {
     return;
   }
 
-  const period = calculatePeriod(
-    startDate.value,
-    endDate.value,
-  );
+  const period = calculatePeriod(startDate.value, endDate.value);
 
   if (period <= 0) {
     alert("종료일은 시작일 이후로 설정해주세요.");
@@ -359,9 +326,7 @@ challengeForm.addEventListener("submit", async function (event) {
 
     if (
       selectedReward &&
-      selectedReward.classList.contains(
-        "custom-reward-option",
-      )
+      selectedReward.classList.contains("custom-reward-option")
     ) {
       const customReward = document.querySelector(
         'input[name="soloCustomReward"]',
@@ -378,9 +343,7 @@ challengeForm.addEventListener("submit", async function (event) {
 
     if (
       selectedPromise &&
-      selectedPromise.classList.contains(
-        "custom-reward-option",
-      )
+      selectedPromise.classList.contains("custom-reward-option")
     ) {
       const customPromise = document.querySelector(
         'input[name="togetherCustomPromise"]',
@@ -416,21 +379,17 @@ challengeForm.addEventListener("submit", async function (event) {
   };
 
   try {
-    const response = await fetch(
-      "http://localhost:8080/api/challenges",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(challengeData),
+    const response = await fetch("http://localhost:8080/api/challenges", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
       },
-    );
+      body: JSON.stringify(challengeData),
+    });
 
     if (!response.ok) {
       throw new Error(
-        "챌린지 생성에 실패했습니다. 상태 코드: " +
-          response.status,
+        "챌린지 생성에 실패했습니다. 상태 코드: " + response.status,
       );
     }
 
@@ -469,10 +428,7 @@ challengeForm.addEventListener("submit", async function (event) {
     console.log("저장된 참여자:", savedParticipant);
 
     if (selectedMode === "together") {
-      alert(
-        "챌린지가 만들어졌어요!\n초대 코드 : " +
-          inviteCode,
-      );
+      alert("챌린지가 만들어졌어요!\n초대 코드 : " + inviteCode);
     } else {
       alert("챌린지가 만들어졌어요!");
     }
@@ -484,7 +440,6 @@ challengeForm.addEventListener("submit", async function (event) {
     alert("챌린지를 만드는 중 오류가 발생했습니다.");
   }
 });
-
 
 /* 처음 화면 설정 */
 
@@ -499,8 +454,6 @@ periodButtons.forEach(function (button) {
 
 selectedPeriod = null;
 
-document
-  .querySelectorAll(".custom-reward-input")
-  .forEach(function (input) {
-    input.style.display = "none";
-  });
+document.querySelectorAll(".custom-reward-input").forEach(function (input) {
+  input.style.display = "none";
+});
