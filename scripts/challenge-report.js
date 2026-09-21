@@ -5,8 +5,31 @@ const params = new URLSearchParams(window.location.search);
 const challengeId = Number(params.get("id"));
 
 /* 현재 사용자 */
+let currentUserId = null;
 
-const currentUserId = localStorage.getItem("currentUserId") || "1";
+/* 로그인 사용자 가져오기 */
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  const user = await response.json();
+
+  if (!user) {
+    location.href = "login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+  return true;
+}
 
 /* 챌린지 */
 
@@ -349,7 +372,7 @@ function renderReport() {
       return record.success === false;
     }).length;
   }
-  
+
   /* 최대 연속 성공일 */
 
   const maxStreak = calculateMaxStreak(myParticipant.checkRecords || []);
@@ -628,7 +651,7 @@ if (deleteButton) {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/challenges/" + challengeId,
+        "http://127.0.0.1:8080/api/challenges/" + challengeId,
         {
           method: "DELETE",
         },
@@ -664,7 +687,7 @@ async function loadChallengeReport() {
     /* 챌린지 DB 조회 */
 
     const challengeResponse = await fetch(
-      "http://localhost:8080/api/challenges/" + challengeId,
+      "http://127.0.0.1:8080/api/challenges/" + challengeId,
     );
 
     if (!challengeResponse.ok) {
@@ -678,7 +701,7 @@ async function loadChallengeReport() {
     /* 참여자 DB 조회 */
 
     const participantResponse = await fetch(
-      "http://localhost:8080/api/challenge-participants/challenge/" +
+      "http://127.0.0.1:8080/api/challenge-participants/challenge/" +
         challengeId,
     );
 
@@ -714,7 +737,7 @@ async function loadChallengeReport() {
     await Promise.all(
       participants.map(async function (participant) {
         const recordResponse = await fetch(
-          "http://localhost:8080/api/challenge-records/member/" +
+          "http://127.0.0.1:8080/api/challenge-records/member/" +
             participant.memberId,
         );
 
@@ -759,5 +782,14 @@ async function loadChallengeReport() {
 }
 
 /* 처음 실행 */
+async function init() {
+  const isLogin = await loadCurrentUser();
 
-loadChallengeReport();
+  if (!isLogin) {
+    return;
+  }
+
+  await loadChallengeReport();
+}
+
+init();

@@ -1,6 +1,8 @@
 package com.habitmate.backend.user.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -60,5 +62,10 @@ public class User {
 
     public LocalDateTime getDeletedAt() {
         return deletedAt;
+    }
+
+    @JsonIgnore
+    public String getPasswordHash() {
+        return passwordHash;
     }
 }
