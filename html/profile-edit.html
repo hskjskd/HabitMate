@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>프로필 수정</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css"
+    />
+
+    <link rel="stylesheet" href="../css/variables.css" />
+    <link rel="stylesheet" href="../css/common.css" />
+    <link rel="stylesheet" href="../css/utility.css" />
+    <link rel="stylesheet" href="../css/my-page.css" />
+    <link rel="stylesheet" href="../css/profile-edit.css" />
+  </head>
+
+  <body>
+    <main>
+      <header class="header">
+        <div class="header-title">
+          <h1>프로필 수정</h1>
+        </div>
+
+        <div class="header-logo">HabitMate</div>
+      </header>
+
+      <section class="profile">
+        <div class="profile-info">
+          <div class="profile-image">성</div>
+
+          <div class="profile-text">
+            <form id="profile-form">
+              <div>
+                <label for="email">이메일</label>
+
+                <input type="email" id="email" disabled />
+              </div>
+
+              <div>
+                <label for="nickname">닉네임</label>
+
+                <input type="text" id="nickname" maxlength="20" required />
+              </div>
+
+              <button type="submit" class="edit-button">저장</button>
+
+              <button type="button" class="cancel-button">취소</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <nav class="bottom-nav">
+        <a href="../index.html">
+          <img src="../icons/bottom-home.svg" alt="홈" />
+          <span>홈</span>
+        </a>
+
+        <a href="challenge-list.html">
+          <img src="../icons/bottom-trophy.svg" alt="챌린지" />
+          <span>챌린지</span>
+        </a>
+
+        <a href="challenge-record.html">
+          <img src="../icons/bottom-record.svg" alt="기록" />
+          <span>기록</span>
+        </a>
+
+        <a href="analysis.html">
+          <img src="../icons/bottom-chart.svg" alt="분석" />
+          <span>분석</span>
+        </a>
+
+        <a href="my-page.html" class="active">
+          <img src="../icons/bottom-user.svg" alt="마이" />
+          <span>마이</span>
+        </a>
+      </nav>
+    </main>
+
+    <script src="../scripts/profile-edit.js"></script>
+  </body>
+</html>
