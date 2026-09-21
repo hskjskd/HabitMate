@@ -502,9 +502,7 @@ function renderTogetherChallenge() {
 
   let completeCount = 0;
 
-  const mockNames = ["김다혜", "이지은", "박서연", "참여자"];
-
-  challengeMembers.forEach(function (participant, index) {
+  challengeMembers.forEach(function (participant) {
     const records = Array.isArray(participant.checkRecords)
       ? participant.checkRecords
       : [];
@@ -518,17 +516,12 @@ function renderTogetherChallenge() {
     if (completed) {
       completeCount++;
     }
-
     let name = "";
 
     if (String(participant.userId) === String(currentUserId)) {
       name = "나";
     } else {
-      name =
-        participant.name ||
-        participant.nickname ||
-        mockNames[index] ||
-        "참여자";
+      name = participant.nickname || "참여자";
     }
 
     const firstLetter = name === "나" ? "나" : name.charAt(0);
