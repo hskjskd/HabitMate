@@ -13,7 +13,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/challenge-records")
-@CrossOrigin(origins = "http://127.0.0.1:5500")
 public class ChallengeRecordController {
 
     private final ChallengeRecordService challengeRecordService;
