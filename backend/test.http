@@ -268,3 +268,25 @@ Content-Type: image/jpeg
 
 < ./uploads/challenge/test.jpg
 --WebAppBoundary--
+
+### 회원가입
+POST http://localhost:8080/api/users
+Content-Type: application/json
+
+{
+  "email": "login@test.com",
+  "password": "1234",
+  "nickname": "로그인테스트"
+}
+
+### 로그인 테스트
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "email": "login@test.com",
+  "password": "1234"
+}
+
+### 현재 로그인 사용자 확인
+GET http://localhost:8080/api/me
