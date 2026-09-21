@@ -4,7 +4,15 @@ import com.habitmate.backend.challenge.entity.Challenge;
 import com.habitmate.backend.challenge.repository.ChallengeRepository;
 import com.habitmate.backend.challenge.request.CreateChallengeRequest;
 import com.habitmate.backend.challenge.request.UpdateChallengeRequest;
+
+import com.habitmate.backend.challengeparticipant.entity.ChallengeParticipant;
+import com.habitmate.backend.challengeparticipant.repository.ChallengeParticipantRepository;
+
+import com.habitmate.backend.challengerecord.entity.ChallengeRecord;
+import com.habitmate.backend.challengerecord.repository.ChallengeRecordRepository;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -13,8 +21,18 @@ public class ChallengeService {
 
     private final ChallengeRepository challengeRepository;
 
-    public ChallengeService(ChallengeRepository challengeRepository) {
+    private final ChallengeParticipantRepository challengeParticipantRepository;
+
+    private final ChallengeRecordRepository challengeRecordRepository;
+
+    public ChallengeService(
+            ChallengeRepository challengeRepository,
+            ChallengeParticipantRepository challengeParticipantRepository,
+            ChallengeRecordRepository challengeRecordRepository
+    ) {
         this.challengeRepository = challengeRepository;
+        this.challengeParticipantRepository = challengeParticipantRepository;
+        this.challengeRecordRepository = challengeRecordRepository;
     }
 
     // 챌린지 생성
@@ -77,7 +95,24 @@ public class ChallengeService {
     }
 
     // 챌린지 삭제
+    @Transactional
     public void delete(Long challengeId) {
+
+        List<ChallengeParticipant> participants =
+                challengeParticipantRepository.findByChallengeId(challengeId);
+
+        for (ChallengeParticipant participant : participants) {
+
+            List<ChallengeRecord> records =
+                    challengeRecordRepository.findByMemberId(
+                            participant.getMemberId()
+                    );
+
+            challengeRecordRepository.deleteAll(records);
+        }
+
+        challengeParticipantRepository.deleteAll(participants);
+
         challengeRepository.deleteById(challengeId);
     }
 }
