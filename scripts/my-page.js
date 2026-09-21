@@ -112,7 +112,9 @@ async function loadCheckRecords() {
 /* 챌린지 DB 조회 */
 async function loadChallenges() {
   try {
-    const response = await fetch("http://127.0.0.1:8080/api/challenges");
+    const response = await fetch(
+      "http://127.0.0.1:8080/api/challenges",
+    );
 
     if (!response.ok) {
       throw new Error("챌린지 조회 실패: " + response.status);
@@ -297,7 +299,7 @@ const logoutButton = document.querySelector(".logout");
 
 /* 프로필 수정 */
 editButton.addEventListener("click", function () {
-  alert("프로필 수정 기능은 준비 중입니다.");
+  window.location.href = "profile-edit.html";
 });
 
 /* 설정 메뉴 */
@@ -306,6 +308,11 @@ settingItems.forEach(function (item) {
     const menuName = item.querySelector("span").textContent;
 
     if (item.classList.contains("logout")) {
+      return;
+    }
+
+    if (menuName === "프로필 수정") {
+      window.location.href = "profile-edit.html";
       return;
     }
 
@@ -322,10 +329,13 @@ logoutButton.addEventListener("click", async function () {
   }
 
   try {
-    const response = await fetch("http://127.0.0.1:8080/api/logout", {
-      method: "POST",
-      credentials: "include",
-    });
+    const response = await fetch(
+      "http://127.0.0.1:8080/api/logout",
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
 
     if (!response.ok) {
       throw new Error("로그아웃 실패");
