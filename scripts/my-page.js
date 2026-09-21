@@ -1,8 +1,14 @@
 /* 회원 정보 */
 const user = JSON.parse(localStorage.getItem("user"));
 
-/* 저장된 챌린지 */
-const challenges = JSON.parse(localStorage.getItem("challenges")) || [];
+/* 현재 사용자 */
+const currentUserId = localStorage.getItem("currentUserId") || "1";
+
+/* 챌린지 */
+let challenges = [];
+
+/* 챌린지 참여자 */
+let participants = [];
 
 /* 프로필 화면 */
 const profileImage = document.querySelector(".profile-image");
@@ -23,132 +29,240 @@ if (user) {
 /* 챌린지 통계 */
 const statisticItems = document.querySelectorAll(".statistic-item");
 
-/* 총 참여 챌린지 */
-const totalChallenges = challenges.length;
-
-/* 완료한 챌린지 */
-const completedChallenges = challenges.filter(function (challenge) {
-  return challenge.status === "completed";
-});
-
-const completedCount = completedChallenges.length;
-
-/* 완주율 */
-let completionRate = 0;
-
-if (totalChallenges > 0) {
-  completionRate = Math.round((completedCount / totalChallenges) * 100);
+/* 내 챌린지 참여 정보 가져오기 */
+function getMyParticipant(challengeId) {
+  return participants.find(function (participant) {
+    return (
+      String(participant.challengeId) === String(challengeId) &&
+      String(participant.userId) === String(currentUserId)
+    );
+  });
 }
 
-/* 모든 챌린지 인증 날짜 */
-let successDates = [];
+/* 날짜 문자열 */
+function getDateText(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-challenges.forEach(function (challenge) {
-  const records = Array.isArray(challenge.checkRecords)
-    ? challenge.checkRecords
-    : [];
+  return year + "-" + month + "-" + day;
+}
 
-  records.forEach(function (record) {
-    if (record.success === true) {
-      successDates.push(record.date);
-    }
-  });
-});
-
-/* 중복 날짜 제거 */
-successDates = [...new Set(successDates)];
-
-/* 날짜 순서 정렬 */
-successDates.sort();
-
-/* 최고 연속 성공 계산 */
-let maxStreak = 0;
-let currentStreak = 0;
-
-for (let i = 0; i < successDates.length; i++) {
-  if (i === 0) {
-    currentStreak = 1;
-    maxStreak = 1;
-    continue;
-  }
-
-  const previousDate = new Date(successDates[i - 1]);
-  const currentDate = new Date(successDates[i]);
-
-  previousDate.setHours(0, 0, 0, 0);
-  currentDate.setHours(0, 0, 0, 0);
-
-  const difference = Math.round(
-    (currentDate - previousDate) / (1000 * 60 * 60 * 24),
+/* 챌린지 참여자 DB 조회 */
+async function loadParticipants() {
+  const response = await fetch(
+    "http://localhost:8080/api/challenge-participants",
   );
 
-  if (difference === 1) {
-    currentStreak++;
-  } else {
-    currentStreak = 1;
+  if (!response.ok) {
+    throw new Error("참여자 조회 실패: " + response.status);
   }
 
-  if (currentStreak > maxStreak) {
-    maxStreak = currentStreak;
+  participants = await response.json();
+
+  console.log("DB 참여자 목록:", participants);
+}
+
+/* 인증 기록 DB 조회 */
+async function loadCheckRecords() {
+  const myParticipants = participants.filter(function (participant) {
+    return String(participant.userId) === String(currentUserId);
+  });
+
+  await Promise.all(
+    myParticipants.map(async function (participant) {
+      const response = await fetch(
+        "http://localhost:8080/api/challenge-records/member/" +
+          participant.memberId,
+      );
+
+      if (!response.ok) {
+        throw new Error("인증 기록 조회 실패: " + response.status);
+      }
+
+      participant.checkRecords = await response.json();
+
+      console.log("DB 인증 기록:", participant.checkRecords);
+    }),
+  );
+}
+
+/* 챌린지 DB 조회 */
+async function loadChallenges() {
+  try {
+    const response = await fetch("http://localhost:8080/api/challenges");
+
+    if (!response.ok) {
+      throw new Error("챌린지 조회 실패: " + response.status);
+    }
+
+    const allChallenges = await response.json();
+
+    console.log("DB 챌린지 목록:", allChallenges);
+
+    await loadParticipants();
+
+    await loadCheckRecords();
+
+    /* 내가 참여한 챌린지만 가져오기 */
+    challenges = allChallenges.filter(function (challenge) {
+      return getMyParticipant(challenge.challengeId);
+    });
+
+    /* 챌린지 상태 계산 */
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    challenges.forEach(function (challenge) {
+      const endDate = new Date(challenge.endDate + "T00:00:00");
+
+      if (today > endDate) {
+        challenge.status = "completed";
+      } else {
+        challenge.status = "ongoing";
+      }
+    });
+
+    renderStatistics();
+  } catch (error) {
+    console.error("마이페이지 챌린지 조회 오류:", error);
   }
 }
 
-/* 현재 연속 성공 계산 */
-let streak = 0;
+/* 챌린지 통계 출력 */
+function renderStatistics() {
+  /* 총 참여 챌린지 */
+  const totalChallenges = challenges.length;
 
-if (successDates.length > 0) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  /* 완료한 챌린지 */
+  const completedChallenges = challenges.filter(function (challenge) {
+    return challenge.status === "completed";
+  });
 
-  const sortedDates = successDates.slice().sort().reverse();
-  let checkDate = new Date(today);
+  const completedCount = completedChallenges.length;
 
-  /* 날짜 문자열 */
-  function getDateText(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
+  /* 완주율 */
+  let completionRate = 0;
 
-    return year + "-" + month + "-" + day;
+  if (totalChallenges > 0) {
+    completionRate = Math.round((completedCount / totalChallenges) * 100);
   }
 
-  const todayText = getDateText(today);
+  /* 모든 챌린지 인증 날짜 */
+  let successDates = [];
 
-  /* 오늘 성공 기록이 없으면 어제부터 계산 */
-  if (sortedDates[0] !== todayText) {
-    checkDate.setDate(checkDate.getDate() - 1);
-  }
+  challenges.forEach(function (challenge) {
+    const participant = getMyParticipant(challenge.challengeId);
 
-  while (true) {
-    const expectedDate = getDateText(checkDate);
+    if (!participant) {
+      return;
+    }
 
-    if (successDates.includes(expectedDate)) {
-      streak++;
-      checkDate.setDate(checkDate.getDate() - 1);
+    const records = Array.isArray(participant.checkRecords)
+      ? participant.checkRecords
+      : [];
+
+    records.forEach(function (record) {
+      if (record.success === true && record.recordDate) {
+        successDates.push(record.recordDate);
+      }
+    });
+  });
+
+  /* 중복 날짜 제거 */
+  successDates = [...new Set(successDates)];
+
+  /* 날짜 순서 정렬 */
+  successDates.sort();
+
+  /* 최고 연속 성공 계산 */
+  let maxStreak = 0;
+  let currentStreak = 0;
+
+  for (let i = 0; i < successDates.length; i++) {
+    if (i === 0) {
+      currentStreak = 1;
+      maxStreak = 1;
+
+      continue;
+    }
+
+    const previousDate = new Date(successDates[i - 1] + "T00:00:00");
+
+    const currentDate = new Date(successDates[i] + "T00:00:00");
+
+    previousDate.setHours(0, 0, 0, 0);
+
+    currentDate.setHours(0, 0, 0, 0);
+
+    const difference = Math.round(
+      (currentDate - previousDate) / (1000 * 60 * 60 * 24),
+    );
+
+    if (difference === 1) {
+      currentStreak++;
     } else {
-      break;
+      currentStreak = 1;
+    }
+
+    if (currentStreak > maxStreak) {
+      maxStreak = currentStreak;
     }
   }
+
+  /* 현재 연속 성공 계산 */
+  let streak = 0;
+
+  if (successDates.length > 0) {
+    const today = new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    const sortedDates = successDates.slice().sort().reverse();
+
+    let checkDate = new Date(today);
+
+    const todayText = getDateText(today);
+
+    /* 오늘 성공 기록이 없으면 어제부터 계산 */
+    if (sortedDates[0] !== todayText) {
+      checkDate.setDate(checkDate.getDate() - 1);
+    }
+
+    while (true) {
+      const expectedDate = getDateText(checkDate);
+
+      if (successDates.includes(expectedDate)) {
+        streak++;
+
+        checkDate.setDate(checkDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+  }
+
+  /* 총 참여 챌린지 표시 */
+  statisticItems[0].querySelector("strong").innerHTML =
+    totalChallenges + "<span>개</span>";
+
+  /* 완료한 챌린지 표시 */
+  statisticItems[1].querySelector("strong").innerHTML =
+    completedCount + "<span>개</span>";
+
+  /* 완주율 표시 */
+  statisticItems[2].querySelector("strong").innerHTML =
+    completionRate + "<span>%</span>";
+
+  /* 현재 연속 성공 표시 */
+  statisticItems[3].querySelector("strong").innerHTML =
+    streak + "<span>일</span>";
+
+  /* 최고 연속 성공 표시 */
+  statisticItems[3].querySelector("small").innerText =
+    "최고 " + maxStreak + "일";
 }
-
-/* 총 참여 챌린지 표시 */
-statisticItems[0].querySelector("strong").innerHTML =
-  totalChallenges + "<span>개</span>";
-
-/* 완료한 챌린지 표시 */
-statisticItems[1].querySelector("strong").innerHTML =
-  completedCount + "<span>개</span>";
-
-/* 완주율 표시 */
-statisticItems[2].querySelector("strong").innerHTML =
-  completionRate + "<span>%</span>";
-
-/* 현재 연속 성공 표시 */
-statisticItems[3].querySelector("strong").innerHTML =
-  streak + "<span>일</span>";
-
-/* 최고 연속 성공 표시 */
-statisticItems[3].querySelector("small").innerText = "최고 " + maxStreak + "일";
 
 /* 프로필 수정 버튼 */
 const editButton = document.querySelector(".edit-button");
@@ -189,3 +303,6 @@ logoutButton.addEventListener("click", function () {
     window.location.href = "login.html";
   }
 });
+
+/* 처음 화면 */
+loadChallenges();
