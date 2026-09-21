@@ -80,7 +80,7 @@ signupForm.addEventListener("submit", async function (event) {
   };
 
   try {
-    const response = await fetch("http://localhost:8080/api/users", {
+    const response = await fetch("http://127.0.0.1:8080/api/users", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -108,7 +108,7 @@ signupForm.addEventListener("submit", async function (event) {
 });
 
 /* 로그인 */
-loginForm.addEventListener("submit", function (event) {
+loginForm.addEventListener("submit", async function (event) {
   event.preventDefault();
 
   /* 이메일 확인 */
@@ -123,34 +123,40 @@ loginForm.addEventListener("submit", function (event) {
     return;
   }
 
-  /* 저장된 회원 정보 */
-  const user = JSON.parse(localStorage.getItem("user"));
+  /* 로그인 정보 */
+  const loginData = {
+    email: loginEmailInput.value.trim(),
+    password: loginPasswordInput.value,
+  };
 
-  /* 회원가입 정보가 없는 경우 */
-  if (!user) {
-    alert("회원가입 정보가 없습니다.");
-    showSignup();
-    return;
+  try {
+    const response = await fetch("http://127.0.0.1:8080/api/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(loginData),
+    });
+
+    if (!response.ok) {
+      throw new Error("로그인 요청 실패");
+    }
+
+    const user = await response.json();
+
+    if (!user) {
+      alert("이메일 또는 비밀번호가 일치하지 않습니다.");
+      return;
+    }
+
+    alert("로그인되었어요!");
+
+    location.href = "../index.html";
+  } catch (error) {
+    console.error(error);
+    alert("로그인 중 오류가 발생했어요.");
   }
-
-  /* 이메일 확인 */
-  if (loginEmailInput.value.trim() !== user.email) {
-    alert("이메일이 일치하지 않습니다.");
-    return;
-  }
-
-  /* 비밀번호 확인 */
-  if (loginPasswordInput.value !== user.password) {
-    alert("비밀번호가 일치하지 않습니다.");
-    return;
-  }
-
-  /* 로그인 상태 저장 */
-  localStorage.setItem("isLogin", "true");
-
-  alert("로그인되었어요!");
-
-  location.href = "../index.html";
 });
 
 /* 로그인 화면으로 이동 */
