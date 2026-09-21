@@ -257,3 +257,14 @@ GET http://localhost:8080/api/challenge-records/1
 
 ### 5. 인증 기록 삭제
 DELETE http://localhost:8080/api/challenge-records/1
+
+### 인증 사진 업로드 테스트
+POST http://localhost:8080/api/challenge-records/upload
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="photo"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./uploads/challenge/test.jpg
+--WebAppBoundary--
