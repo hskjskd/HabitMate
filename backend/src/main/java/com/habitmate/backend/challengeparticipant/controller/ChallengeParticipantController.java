@@ -2,6 +2,7 @@ package com.habitmate.backend.challengeparticipant.controller;
 
 import com.habitmate.backend.challengeparticipant.entity.ChallengeParticipant;
 import com.habitmate.backend.challengeparticipant.request.CreateChallengeParticipantRequest;
+import com.habitmate.backend.challengeparticipant.response.ChallengeParticipantResponse;
 import com.habitmate.backend.challengeparticipant.service.ChallengeParticipantService;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,13 +30,13 @@ public class ChallengeParticipantController {
 
     // 전체 참여자 조회
     @GetMapping
-    public List<ChallengeParticipant> findAll() {
+    public List<ChallengeParticipantResponse> findAll() {
         return challengeParticipantService.findAll();
     }
 
     // 특정 챌린지 참여자 조회
     @GetMapping("/challenge/{challengeId}")
-    public List<ChallengeParticipant> findByChallengeId(
+    public List<ChallengeParticipantResponse> findByChallengeId(
             @PathVariable Long challengeId
     ) {
         return challengeParticipantService.findByChallengeId(challengeId);
@@ -43,7 +44,7 @@ public class ChallengeParticipantController {
 
     // 참여자 한 명 조회
     @GetMapping("/{memberId}")
-    public ChallengeParticipant findById(
+    public ChallengeParticipantResponse findById(
             @PathVariable Long memberId
     ) {
         return challengeParticipantService.findById(memberId);
