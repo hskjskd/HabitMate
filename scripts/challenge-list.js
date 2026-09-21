@@ -14,7 +14,32 @@ const personalGoalInput = document.querySelector("#personal-goal");
 const goalUnit = document.querySelector("#goal-unit");
 const joinChallengeButton = document.querySelector("#join-challenge-button");
 
-const currentUserId = 1;
+/* 현재 사용자 */
+let currentUserId = null;
+
+/* 로그인 사용자 가져오기 */
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  const user = await response.json();
+
+  if (!user) {
+    location.href = "login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+  return true;
+}
 
 let challenges = [];
 let participants = [];
@@ -108,7 +133,7 @@ function getSuccessDays(participant) {
 
 async function loadParticipants() {
   const response = await fetch(
-    "http://localhost:8080/api/challenge-participants",
+    "http://127.0.0.1:8080/api/challenge-participants",
   );
 
   if (!response.ok) {
@@ -126,7 +151,7 @@ async function loadCheckRecords() {
   await Promise.all(
     participants.map(async function (participant) {
       const response = await fetch(
-        "http://localhost:8080/api/challenge-records/member/" +
+        "http://127.0.0.1:8080/api/challenge-records/member/" +
           participant.memberId,
       );
 
@@ -145,7 +170,7 @@ async function loadCheckRecords() {
 
 async function loadChallenges() {
   try {
-    const response = await fetch("http://localhost:8080/api/challenges");
+    const response = await fetch("http://127.0.0.1:8080/api/challenges");
 
     if (!response.ok) {
       throw new Error("챌린지 목록 조회 실패: " + response.status);
@@ -457,7 +482,7 @@ joinChallengeButton.addEventListener("click", async function () {
 
   try {
     const response = await fetch(
-      "http://localhost:8080/api/challenge-participants",
+      "http://127.0.0.1:8080/api/challenge-participants",
       {
         method: "POST",
         headers: {
@@ -490,5 +515,14 @@ joinChallengeButton.addEventListener("click", async function () {
 });
 
 /* 처음 화면 */
+async function init() {
+  const isLogin = await loadCurrentUser();
 
-loadChallenges();
+  if (!isLogin) {
+    return;
+  }
+
+  await loadChallenges();
+}
+
+init();

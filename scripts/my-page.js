@@ -1,8 +1,6 @@
-/* 회원 정보 */
-const user = JSON.parse(localStorage.getItem("user"));
-
 /* 현재 사용자 */
-const currentUserId = localStorage.getItem("currentUserId") || "1";
+let user = null;
+let currentUserId = null;
 
 /* 챌린지 */
 let challenges = [];
@@ -15,8 +13,30 @@ const profileImage = document.querySelector(".profile-image");
 const profileName = document.querySelector(".profile-text h2");
 const profileEmail = document.querySelector(".profile-text p");
 
-/* 회원 정보 표시 */
-if (user) {
+/* 로그인 사용자 가져오기 */
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  user = await response.json();
+
+  /* 로그인하지 않은 경우 */
+  if (!user) {
+    window.location.href = "login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  console.log("현재 로그인 사용자:", user);
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+  /* 회원 정보 표시 */
   profileName.innerText = user.nickname;
   profileEmail.innerText = user.email;
 
@@ -24,6 +44,8 @@ if (user) {
   if (user.nickname) {
     profileImage.innerText = user.nickname.charAt(0);
   }
+
+  return true;
 }
 
 /* 챌린지 통계 */
@@ -51,7 +73,7 @@ function getDateText(date) {
 /* 챌린지 참여자 DB 조회 */
 async function loadParticipants() {
   const response = await fetch(
-    "http://localhost:8080/api/challenge-participants",
+    "http://127.0.0.1:8080/api/challenge-participants",
   );
 
   if (!response.ok) {
@@ -72,7 +94,7 @@ async function loadCheckRecords() {
   await Promise.all(
     myParticipants.map(async function (participant) {
       const response = await fetch(
-        "http://localhost:8080/api/challenge-records/member/" +
+        "http://127.0.0.1:8080/api/challenge-records/member/" +
           participant.memberId,
       );
 
@@ -90,7 +112,7 @@ async function loadCheckRecords() {
 /* 챌린지 DB 조회 */
 async function loadChallenges() {
   try {
-    const response = await fetch("http://localhost:8080/api/challenges");
+    const response = await fetch("http://127.0.0.1:8080/api/challenges");
 
     if (!response.ok) {
       throw new Error("챌린지 조회 실패: " + response.status);
@@ -292,17 +314,41 @@ settingItems.forEach(function (item) {
 });
 
 /* 로그아웃 */
-logoutButton.addEventListener("click", function () {
+logoutButton.addEventListener("click", async function () {
   const isLogout = confirm("로그아웃하시겠습니까?");
 
-  if (isLogout) {
-    /* 로그인 상태만 삭제 */
-    localStorage.removeItem("isLogin");
+  if (!isLogout) {
+    return;
+  }
 
-    /* 로그인 화면으로 이동 */
+  try {
+    const response = await fetch("http://127.0.0.1:8080/api/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      throw new Error("로그아웃 실패");
+    }
+
+    alert("로그아웃되었습니다.");
+
     window.location.href = "login.html";
+  } catch (error) {
+    console.error(error);
+    alert("로그아웃 중 오류가 발생했습니다.");
   }
 });
 
 /* 처음 화면 */
-loadChallenges();
+async function init() {
+  const isLogin = await loadCurrentUser();
+
+  if (!isLogin) {
+    return;
+  }
+
+  await loadChallenges();
+}
+
+init();

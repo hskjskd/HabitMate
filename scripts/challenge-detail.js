@@ -5,7 +5,32 @@ const challengeId = params.get("id");
 
 /* 현재 사용자 */
 
-const currentUserId = localStorage.getItem("currentUserId") || "1";
+let currentUserId = null;
+
+/* 로그인 사용자 가져오기 */
+
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  const user = await response.json();
+
+  if (!user) {
+    location.href = "login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+  return true;
+}
 
 /* 챌린지 */
 
@@ -519,7 +544,7 @@ async function uploadChallengePhoto() {
   formData.append("photo", selectedPhoto);
 
   const response = await fetch(
-    "http://localhost:8080/api/challenge-records/upload",
+    "http://127.0.0.1:8080/api/challenge-records/upload",
     {
       method: "POST",
       body: formData,
@@ -648,7 +673,7 @@ if (checkButton) {
       };
 
       const response = await fetch(
-        "http://localhost:8080/api/challenge-records",
+        "http://127.0.0.1:8080/api/challenge-records",
         {
           method: "POST",
 
@@ -754,7 +779,7 @@ function checkTodayCompleted() {
 
     const image = document.createElement("img");
 
-    image.src = "http://localhost:8080" + todayRecord.photoUrl;
+    image.src = "http://127.0.0.1:8080" + todayRecord.photoUrl;
 
     image.alt = "오늘 인증 사진";
 
@@ -871,7 +896,7 @@ if (deleteButton) {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/challenges/" + challengeId,
+        "http://127.0.0.1:8080/api/challenges/" + challengeId,
         {
           method: "DELETE",
         },
@@ -931,7 +956,7 @@ async function loadChallengeDetail() {
 
   try {
     const response = await fetch(
-      "http://localhost:8080/api/challenges/" + challengeId,
+      "http://127.0.0.1:8080/api/challenges/" + challengeId,
     );
 
     if (!response.ok) {
@@ -945,7 +970,7 @@ async function loadChallengeDetail() {
     /* 참여자 정보 조회 */
 
     const participantResponse = await fetch(
-      "http://localhost:8080/api/challenge-participants/challenge/" +
+      "http://127.0.0.1:8080/api/challenge-participants/challenge/" +
         challengeId,
     );
 
@@ -977,7 +1002,7 @@ async function loadChallengeDetail() {
     /* 인증 기록 DB 조회 */
 
     const recordResponse = await fetch(
-      "http://localhost:8080/api/challenge-records/member/" +
+      "http://127.0.0.1:8080/api/challenge-records/member/" +
         myParticipant.memberId,
     );
 
@@ -1048,4 +1073,14 @@ async function loadChallengeDetail() {
 
 /* 처음 화면 */
 
-loadChallengeDetail();
+async function init() {
+  const isLogin = await loadCurrentUser();
+
+  if (!isLogin) {
+    return;
+  }
+
+  await loadChallengeDetail();
+}
+
+init();

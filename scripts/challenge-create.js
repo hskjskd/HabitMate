@@ -1,6 +1,38 @@
 /* 현재 사용자 */
 
-const currentUserId = localStorage.getItem("currentUserId") || "local-user";
+let currentUserId = null;
+
+
+/* 로그인 사용자 가져오기 */
+
+async function loadCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+
+  const user = await response.json();
+
+
+  if (!user) {
+    location.href = "login.html";
+    return false;
+  }
+
+
+  currentUserId = user.userId;
+
+
+  console.log("현재 로그인 사용자 ID:", currentUserId);
+
+
+  return true;
+}
 
 /* 카테고리 선택 */
 
@@ -362,7 +394,7 @@ challengeForm.addEventListener("submit", async function (event) {
   }
 
   const challengeData = {
-    creatorUserId: 1,
+    creatorUserId: currentUserId,
     title: titleInput.value.trim(),
     description: descriptionInput.value.trim(),
     category: selectedCategory,
@@ -379,7 +411,7 @@ challengeForm.addEventListener("submit", async function (event) {
   };
 
   try {
-    const response = await fetch("http://localhost:8080/api/challenges", {
+    const response = await fetch("http://127.0.0.1:8080/api/challenges", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -399,14 +431,14 @@ challengeForm.addEventListener("submit", async function (event) {
 
     const participantData = {
       challengeId: savedChallenge.challengeId,
-      userId: 1,
+      userId: currentUserId,
       role: "owner",
       personalGoal: selectedGoalValue,
       goalUnit: goalUnit.value,
     };
 
     const participantResponse = await fetch(
-      "http://localhost:8080/api/challenge-participants",
+      "http://127.0.0.1:8080/api/challenge-participants",
       {
         method: "POST",
         headers: {
@@ -457,3 +489,17 @@ selectedPeriod = null;
 document.querySelectorAll(".custom-reward-input").forEach(function (input) {
   input.style.display = "none";
 });
+
+/* 처음 실행 */
+
+async function init() {
+  const isLogin = await loadCurrentUser();
+
+
+  if (!isLogin) {
+    return;
+  }
+}
+
+
+init();

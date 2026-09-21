@@ -1,6 +1,27 @@
 /* 현재 사용자 */
+let currentUserId = null;
 
-const currentUserId = localStorage.getItem("currentUserId") || "1";
+/* 로그인 사용자 가져오기 */
+async function fetchCurrentUser() {
+  const response = await fetch("http://127.0.0.1:8080/api/me", {
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error("로그인 사용자 조회 실패");
+  }
+
+  const user = await response.json();
+
+  if (!user) {
+    location.href = "./html/login.html";
+    return false;
+  }
+
+  currentUserId = user.userId;
+
+  return true;
+}
 
 /* 챌린지 */
 
@@ -91,7 +112,7 @@ async function fetchCheckRecords() {
   await Promise.all(
     myParticipants.map(async function (participant) {
       const response = await fetch(
-        "http://localhost:8080/api/challenge-records/member/" +
+        "http://127.0.0.1:8080/api/challenge-records/member/" +
           participant.memberId,
       );
 
@@ -322,7 +343,7 @@ const summaryMessage = document.querySelector(".summary-message");
 
 /* DailyGoal API 주소 */
 
-const dailyGoalApiUrl = "http://localhost:8080/api/daily-goals";
+const dailyGoalApiUrl = "http://127.0.0.1:8080/api/daily-goals";
 
 /* 오늘 목표 */
 
@@ -670,7 +691,7 @@ function renderChallenges() {
 async function fetchChallengeData() {
   try {
     const challengeResponse = await fetch(
-      "http://localhost:8080/api/challenges",
+      "http://127.0.0.1:8080/api/challenges",
     );
 
     if (!challengeResponse.ok) {
@@ -682,7 +703,7 @@ async function fetchChallengeData() {
     console.log("DB 챌린지 목록:", challenges);
 
     const participantResponse = await fetch(
-      "http://localhost:8080/api/challenge-participants",
+      "http://127.0.0.1:8080/api/challenge-participants",
     );
 
     if (!participantResponse.ok) {
@@ -712,7 +733,15 @@ async function fetchChallengeData() {
 }
 
 /* 처음 화면 */
+async function init() {
+  const isLogin = await fetchCurrentUser();
 
-fetchDailyGoals();
+  if (!isLogin) {
+    return;
+  }
 
-fetchChallengeData();
+  await fetchDailyGoals();
+  await fetchChallengeData();
+}
+
+init();
